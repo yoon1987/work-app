@@ -103,7 +103,7 @@ const SUPABASE_URL = "https://yuexnstgquuzutcvcpxp.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1ZXhuc3RncXV1enV0Y3ZjcHhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0ODk2NTYsImV4cCI6MjA5NzA2NTY1Nn0.RtJWkMmQiv0MdrpoyPjOvSq3Gowf8IXALQUoa1W3c0s";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const VAPID_PUBLIC = "BMxWJgT5MXrvX_FLmKecTBeGgmSWD9pFv_xIwfzQUFXq4_CgXDcwyg7WCU8EypPdHukkdnMyCQ8cyo31g6jcD3E";
+const VAPID_PUBLIC = "BC0LsD532bC5dI_GrFgAsIfd16DnHRJ1251e1DO0iwptuMssM32p1-LgIHdERKH7OzW_PC4wD3KU_FTQdW1URN0";
 const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
 
 // 서비스워커 등록 + 푸시 구독
@@ -115,13 +115,13 @@ async function registerPush(user) {
     const perm = await Notification.requestPermission();
     if (perm !== "granted") return;
 
+    // 기존 구독 취소 후 새로 등록 (VAPID 키 불일치 방지)
     let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC)
-      });
-    }
+    if (sub) await sub.unsubscribe();
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC)
+    });
     // Supabase에 구독 저장
     await sb.from("push_subscriptions").upsert({
       emp_id: user.id,
