@@ -103,6 +103,53 @@ const SUPABASE_URL = "https://yuexnstgquuzutcvcpxp.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1ZXhuc3RncXV1enV0Y3ZjcHhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0ODk2NTYsImV4cCI6MjA5NzA2NTY1Nn0.RtJWkMmQiv0MdrpoyPjOvSq3Gowf8IXALQUoa1W3c0s";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const VAPID_PUBLIC = "BMxWJgT5MXrvX_FLmKecTBeGgmSWD9pFv_xIwfzQUFXq4_CgXDcwyg7WCU8EypPdHukkdnMyCQ8cyo31g6jcD3E";
+const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-push`;
+
+// 서비스워커 등록 + 푸시 구독
+async function registerPush(user) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return;
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC)
+      });
+    }
+    // Supabase에 구독 저장
+    await sb.from("push_subscriptions").upsert({
+      emp_id: user.id,
+      emp_name: user.name,
+      role: user.role === "admin" ? "admin" : "employee",
+      subscription: sub.toJSON()
+    }, { onConflict: "emp_id" });
+  } catch(e) { console.log("push setup:", e); }
+}
+
+// 푸시 발송 (Edge Function 호출)
+async function sendPushNotification(target, title, body, tag) {
+  try {
+    await fetch(PUSH_FUNCTION_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ target, title, body, tag })
+    });
+  } catch(e) { console.log("push send:", e); }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return new Uint8Array([...rawData].map(c => c.charCodeAt(0)));
+}
+
 async function dbLoad(table) {
   const { data, error } = await sb.from(table).select("*");
   if (error) { console.error(error); return []; }
@@ -472,6 +519,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
     setLeaves(prev => [...prev, rec]);
     setLeaveForm({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, startHalfType:"오전", endHalf:false, endHalfType:"오후" });
     showToast("📋 휴가 신청 완료! 승인 대기 중이에요."); setTab("leave");
+    sendPushNotification("admin", "📋 휴가 신청 들어왔어요!", `${user.name}님이 ${leaveForm.leaveType} 신청했어요.`, "leave-apply");
   };
   const cancelLeave = async (id) => {
     await dbDelete("leaves", id);
@@ -482,6 +530,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
     await dbUpdate("leaves", id, { status: "cancel_requested" });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status:"cancel_requested"} : l));
     showToast("↩️ 취소 신청했어요. 관리자 승인 후 처리돼요.");
+    sendPushNotification("admin", "↩️ 휴가 취소 신청 들어왔어요!", `${user.name}님이 휴가 취소를 요청했어요.`, "leave-cancel-req");
   };
 
   const statusBadge = (s) => {
@@ -865,22 +914,33 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
   const pendingLeaves = leaves.filter(l => l.status==="pending").sort((a,b)=>b.id-a.id);
   const cancelRequestLeaves = leaves.filter(l => l.status==="cancel_requested").sort((a,b)=>b.id-a.id);
   const confirmCancel = async (id) => {
+    const leaf = leaves.find(l => l.id===id);
     await dbDelete("leaves", id);
     setLeaves(prev => prev.filter(l => l.id!==id));
     showToast("✅ 취소 처리됐어요.");
+    if (leaf) sendPushNotification(`emp:${leaf.empId}`, "✅ 휴가 취소가 완료됐어요.", `${leaf.leaveType} 취소가 승인됐어요.`, "leave-cancel-done");
   };
   const rejectCancel = async (id) => {
+    const leaf = leaves.find(l => l.id===id);
     await dbUpdate("leaves", id, { status: "approved" });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status:"approved"} : l));
     showToast("↩️ 취소 신청을 반려했어요.");
+    if (leaf) sendPushNotification(`emp:${leaf.empId}`, "↩️ 휴가 취소가 반려됐어요.", `${leaf.leaveType} 취소 신청이 반려됐어요. 휴가는 유지돼요.`, "leave-cancel-reject");
   };
   const approvedLeaves = leaves.filter(l => l.status==="approved");
   const tStr = todayStr();
   const onLeaveToday = approvedLeaves.filter(l => l.startDate<=tStr && l.endDate>=tStr);
   const decide = async (id, status) => {
+    const leaf = leaves.find(l => l.id===id);
     await dbUpdate("leaves", id, { status });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status} : l));
     showToast(status==="approved"?"✅ 승인했어요!":"❌ 반려했어요.");
+    if (leaf) sendPushNotification(
+      `emp:${leaf.empId}`,
+      status==="approved" ? "✅ 휴가가 승인됐어요!" : "❌ 휴가가 반려됐어요.",
+      status==="approved" ? `${leaf.leaveType} 승인됐어요. 잘 쉬어요! 🌿` : `${leaf.leaveType} 신청이 반려됐어요. 앱에서 확인해주세요.`,
+      "leave-decide"
+    );
   };
   const [menuOpen, setMenuOpen] = useState(false);
   const TABS = [{k:"leave",label:"✉️ 휴가 승인"},{k:"status",label:"👥 직원 현황"},{k:"calendar",label:"📅 캘린더"},{k:"attend",label:"🕐 출퇴근"},{k:"events",label:"📌 회사 일정"}];
@@ -1078,7 +1138,7 @@ function App() {
     return () => clearInterval(timer);
   }, []);
 
-  const login = (u) => { setUser(u); saveState("currentUser", u); };
+  const login = (u) => { setUser(u); saveState("currentUser", u); registerPush(u); };
   const logout = () => { setUser(null); saveState("currentUser", null); };
 
   if (loading) return (
