@@ -239,7 +239,7 @@ function LoginScreen({ employees, onLogin }) {
   const loginAdmin = () => { if (adminPw === ADMIN.password) onLogin(ADMIN); else setErr("비밀번호가 틀렸어요!"); };
 
   return (
-    <div style={{minHeight:"100vh",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:20,paddingTop:"calc(20px + env(safe-area-inset-top))"}}>
+    <div style={{minHeight:"100vh",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:20,paddingTop:"calc(40px + env(safe-area-inset-top))"}}>
       <div style={{width:"100%",maxWidth:400}}>
         <div style={{textAlign:"center",marginBottom:32}}>
           <div style={{fontSize:40,marginBottom:8}}>🏢</div>
@@ -559,7 +559,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
   return (
     <div style={{minHeight:"100vh",background:C.bg}}>
       <Toast msg={toast} />
-      <div style={{background:C.primary,padding:"20px 20px 16px",paddingTop:"calc(20px + env(safe-area-inset-top))",color:"#fff"}}>
+      <div style={{background:C.primary,padding:"20px 20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div>
             <div style={{fontSize:12,opacity:0.8}}>안녕하세요 👋</div>
@@ -1280,7 +1280,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
   return (
     <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column"}}>
       <Toast msg={toast} />
-      <div style={{background:"#5c4a35",padding:"16px 20px",paddingTop:"calc(16px + env(safe-area-inset-top))",color:"#fff"}}>
+      <div style={{background:"#5c4a35",padding:"16px 20px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
             <button onClick={()=>setMenuOpen(v=>!v)}
@@ -1307,7 +1307,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
       {/* 슬라이드 메뉴 */}
       <div style={{position:"fixed",top:0,left:menuOpen?0:-200,width:200,height:"100vh",background:C.card,
         boxShadow:"2px 0 16px #0002",zIndex:101,transition:"left 0.25s ease",display:"flex",flexDirection:"column"}}>
-        <div style={{background:"#5c4a35",padding:"20px 16px",paddingTop:"calc(20px + env(safe-area-inset-top))",color:"#fff"}}>
+        <div style={{background:"#5c4a35",padding:"20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
           <div style={{fontSize:13,opacity:0.8}}>관리자 메뉴 👑</div>
           <div style={{fontSize:17,fontWeight:800,marginTop:2}}>최윤정 사장님</div>
         </div>
