@@ -37,7 +37,7 @@ const ADMIN = { id: 77, name: "최윤정", role: "admin", password: "871031" };
 const EVENT_COLORS = ["#3b5bdb","#f76707","#2f9e44","#e03131","#7c3aed","#0ca678"];
 const EVENT_TYPES = ["팝업", "워크샵", "할인행사", "회의", "기타"];
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
 
 // 2026~2027년 한국 공휴일 (대체공휴일 포함)
 const HOLIDAY_MAP = {
@@ -144,16 +144,21 @@ async function sendPushNotification(target, title, body, tag) {
 }
 
 async function checkBirthdayAndNotify() {
-  const today = new Date();
-  const mmdd = String(today.getMonth()+1).padStart(2,"0") + String(today.getDate()).padStart(2,"0");
-  const dateKey = "birthdayNotified_" + today.toISOString().slice(0,10);
-  if (localStorage.getItem(dateKey)) return; // 오늘 이미 보냈으면 스킵
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2,"0");
+  const mmdd = pad(d.getMonth()+1) + pad(d.getDate());
+  const dayKey = d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  const lsKey = "birthdayNotified_" + dayKey;
+  if (localStorage.getItem(lsKey)) return;
   const birthdays = INITIAL_EMPLOYEES.filter(e => e.birthday && e.birthday.slice(2,6) === mmdd);
   if (birthdays.length === 0) return;
+  localStorage.setItem(lsKey, "1"); // 발송 전에 먼저 표시 (같은 기기 중복 실행 방지)
   for (const emp of birthdays) {
+    // DB에 기록 시도: 이미 누가 보냈으면 중복 오류 → 건너뜀 (기기와 상관없이 하루 1번)
+    const { error } = await sb.from("birthday_log").insert({ key: dayKey + "_" + emp.id });
+    if (error) continue; // 이미 발송됨 또는 테이블 없음 → 절대 보내지 않음
     await sendPushNotification("all", "🎂 생일 축하해요!", `오늘은 ${emp.name}님의 생일이에요 🎉`, "birthday");
   }
-  localStorage.setItem(dateKey, "1");
 }
 
 function urlBase64ToUint8Array(base64String) {
@@ -170,6 +175,8 @@ async function dbLoad(table) {
     if (table === "attendance") return { id: r.id, empId: r.emp_id, date: r.date, clockIn: r.clock_in, clockOut: r.clock_out };
     if (table === "leaves") return { id: r.id, empId: r.emp_id, empName: r.emp_name, startDate: r.start_date, endDate: r.end_date, reason: r.reason, leaveType: r.leave_type, halfType: r.half_type, status: r.status, appliedAt: r.applied_at, startHalf: r.start_half||false, endHalf: r.end_half||false };
     if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: r.color };
+    if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at };
+    if (table === "supply_requests") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, qty: r.qty, note: r.note, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
     return r;
   });
 }
@@ -179,6 +186,8 @@ async function dbUpsert(table, item) {
   if (table === "attendance") row = { id: item.id, emp_id: item.empId, date: item.date, clock_in: item.clockIn, clock_out: item.clockOut };
   else if (table === "leaves") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, start_date: item.startDate, end_date: item.endDate, reason: item.reason, leave_type: item.leaveType, half_type: item.halfType, status: item.status, applied_at: item.appliedAt, start_half: item.startHalf||false, end_half: item.endHalf||false };
   else if (table === "company_events") row = { id: item.id, title: item.title, type: item.type, start_date: item.startDate, end_date: item.endDate, color: item.color };
+  else if (table === "notices") row = { id: item.id, title: item.title, body: item.body, target: item.target, author: item.author, created_at: item.createdAt };
+  else if (table === "supply_requests") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, qty: item.qty, note: item.note, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
   const { error } = await sb.from(table).upsert(row, { onConflict: "id" });
   if (error) console.error("upsert error:", table, error);
 }
@@ -288,7 +297,7 @@ function LoginScreen({ employees, onLogin }) {
   );
 }
 
-function CalendarView({ leaves, companyEvents, personalEvents, employees }) {
+function CalendarView({ leaves, companyEvents, personalEvents, employees, attendMap }) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -296,16 +305,30 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees }) {
   const approvedLeaves = leaves.filter(l => l.status === "approved");
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const tStr = new Date().toISOString().slice(0, 10);
+  const tStr = todayStr();
   const pad = (n) => String(n).padStart(2, "0");
   const ds = (d) => `${year}-${pad(month+1)}-${pad(d)}`;
   const DAYS = ["일","월","화","수","목","금","토"];
   const MN = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
-  const mStart = `${year}-${pad(month+1)}-01`;
-  const mEnd = `${year}-${pad(month+1)}-${pad(daysInMonth)}`;
-  const mLeaves = approvedLeaves.filter(l => l.startDate <= mEnd && l.endDate >= mStart).sort((a,b)=>a.startDate.localeCompare(b.startDate));
-  const mEvents = (companyEvents||[]).filter(e => e.startDate <= mEnd && e.endDate >= mStart);
-  const mPersonal = (personalEvents||[]).filter(e => e.date <= mEnd && (e.endDate||e.date) >= mStart).sort((a,b)=>a.date.localeCompare(b.date));
+  const bdaysOn = (s) => (employees||[]).filter(emp => {
+    const b = emp.birthday || emp.password || "";
+    return b.length >= 6 && b.slice(2,4) === s.slice(5,7) && b.slice(4,6) === s.slice(8,10);
+  });
+
+  // 기간이 있는 항목은 막대로 이어서 그림 (이름은 막대 시작에 한 번만)
+  const bars = [
+    ...approvedLeaves.map(l => ({ key:"l"+l.id, start:l.startDate, end:l.endDate||l.startDate,
+      label: l.empName + (l.leaveType==="반차" ? (l.halfType==="오후"?" 오후":" 오전") : ""),
+      bg: l.leaveType==="반차" ? "#fff3cd" : "#e7edff", fg: l.leaveType==="반차" ? "#b45309" : C.primary })),
+    ...(companyEvents||[]).map(e => ({ key:"e"+e.id, start:e.startDate, end:e.endDate||e.startDate, label:e.title, bg:e.color+"33", fg:e.color })),
+    ...(personalEvents||[]).map(pe => ({ key:"p"+pe.id, start:pe.date, end:pe.endDate||pe.date, label:"📌"+pe.title, bg:"#f0fff4", fg:"#2d8a4e" })),
+  ];
+
+  const cells = [...Array(firstDay).fill(null), ...Array.from({length:daysInMonth}, (_,i)=>i+1)];
+  while (cells.length % 7) cells.push(null);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i+7));
+  const HEAD = 36, LANE = 17;
 
   return (
     <div>
@@ -321,53 +344,79 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees }) {
           {DAYS.map((d,i) => <div key={d} style={{textAlign:"center",padding:"8px 0",fontSize:12,fontWeight:700,
             color:i===0?"#ffa8a8":i===6?"#a8c8ff":"#fff"}}>{d}</div>)}
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)"}}>
-          {Array(firstDay).fill(null).map((_,i) => <div key={"e"+i} style={{minHeight:60,borderRight:`1px solid ${C.border}`,borderBottom:`1px solid ${C.border}`}} />)}
-          {Array(daysInMonth).fill(null).map((_,i) => {
-            const d = i+1; const s = ds(d);
-            const lp = approvedLeaves.filter(l => l.startDate <= s && l.endDate >= s);
-            const ev = (companyEvents||[]).filter(e => e.startDate <= s && e.endDate >= s);
-            const pev = (personalEvents||[]).filter(pe => pe.date <= s && (pe.endDate||pe.date) >= s);
-            const isToday = s === tStr;
-            const col = (firstDay+i)%7;
-            const holidayName = HOLIDAY_MAP[s];
-            const isRed = col===0 || !!holidayName;
-            const bdayEmps = (employees||[]).filter(emp => {
-              const pw = emp.password||""; if(pw.length<6) return false;
-              const mm = pw.slice(2,4); const dd = pw.slice(4,6);
-              return mm === pad(month+1) && dd === pad(d);
-            });
-            const hasContent = holidayName || lp.length>0 || ev.length>0 || pev.length>0 || bdayEmps.length>0;
-            return (
-              <div key={d} onClick={()=>hasContent&&setSelectedDay(s)}
-                style={{minHeight:60,borderRight:`1px solid ${C.border}`,borderBottom:`1px solid ${C.border}`,
-                padding:"4px",background:isToday?"#eef2ff":holidayName?"#fff8f8":"white",
-                cursor:hasContent?"pointer":"default"}}>
-                <div style={{fontSize:12,width:isToday?20:"auto",height:isToday?20:"auto",
-                  background:isToday?C.primary:"none",color:isToday?"#fff":isRed?C.red:col===6?"#4dabf7":C.text,
-                  borderRadius:isToday?"50%":0,display:"flex",alignItems:"center",justifyContent:"center",
-                  fontWeight:isToday?800:400,marginBottom:1}}>{d}</div>
-                {holidayName && <div style={{fontSize:8,color:C.red,fontWeight:600,marginBottom:1,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{holidayName}</div>}
-                {lp.map((l,idx) => <div key={idx} style={{fontSize:9,background:l.leaveType==="반차"?"#fff3cd":"#e7edff",color:l.leaveType==="반차"?"#b45309":C.primary,
-                  borderRadius:3,padding:"1px 3px",marginBottom:1,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{l.empName}{l.leaveType==="반차"?(l.halfType==="오후"?"오후":"오전"):""}</div>)}
-                {ev.map((e,idx) => <div key={idx} style={{fontSize:9,background:e.color+"33",color:e.color,
-                  borderRadius:3,padding:"1px 3px",marginBottom:1,fontWeight:700,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{e.title}</div>)}
-                {pev.map((pe,idx) => <div key={"pe"+idx} style={{fontSize:9,background:"#f0fff4",color:"#2d8a4e",
-                  borderRadius:3,padding:"1px 3px",marginBottom:1,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>📌{pe.title}</div>)}
-                {bdayEmps.map((emp,idx) => <div key={"bd"+idx} style={{fontSize:9,background:"#fff0f8",color:"#c2185b",
-                  borderRadius:3,padding:"1px 3px",marginBottom:1,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>🎂{emp.name}</div>)}
+        {weeks.map((wk, wi) => {
+          const segs = [];
+          bars.forEach(b => {
+            const cols = [];
+            wk.forEach((d, c) => { if (d) { const s = ds(d); if (b.start <= s && b.end >= s) cols.push(c); } });
+            if (cols.length) {
+              const c0 = cols[0], c1 = cols[cols.length-1];
+              segs.push({ b, c0, c1, contL: b.start < ds(wk[c0]), contR: b.end > ds(wk[c1]) });
+            }
+          });
+          segs.sort((a,b) => a.c0 - b.c0 || (b.c1-b.c0) - (a.c1-a.c0));
+          const lanes = [];
+          segs.forEach(sg => {
+            let li = lanes.findIndex(l => l.every(o => o.c1 < sg.c0 || o.c0 > sg.c1));
+            if (li < 0) { lanes.push([]); li = lanes.length - 1; }
+            lanes[li].push(sg); sg.lane = li;
+          });
+          const h = Math.max(56, HEAD + lanes.length * LANE + 6);
+          return (
+            <div key={wi} style={{position:"relative",borderBottom:`1px solid ${C.border}`}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)"}}>
+                {wk.map((d, c) => {
+                  if (!d) return <div key={c} style={{minHeight:h,borderRight:`1px solid ${C.border}`}} />;
+                  const s = ds(d);
+                  const holidayName = HOLIDAY_MAP[s];
+                  const isToday = s === tStr;
+                  const isRed = c === 0 || !!holidayName;
+                  const bd = bdaysOn(s);
+                  const att = attendMap && attendMap[s];
+                  const hasContent = holidayName || bd.length > 0 || att || bars.some(b => b.start <= s && b.end >= s);
+                  return (
+                    <div key={c} onClick={() => hasContent && setSelectedDay(s)}
+                      style={{minHeight:h,borderRight:`1px solid ${C.border}`,padding:"4px 2px 0",overflow:"hidden",
+                        background:isToday?"#eef2ff":holidayName?"#fff8f8":"white",cursor:hasContent?"pointer":"default"}}>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"0 1px"}}>
+                        <div style={{fontSize:12,width:20,height:20,background:isToday?C.primary:"none",
+                          color:isToday?"#fff":isRed?C.red:c===6?"#4dabf7":C.text,borderRadius:"50%",
+                          display:"flex",alignItems:"center",justifyContent:"center",fontWeight:isToday?800:400}}>{d}</div>
+                        {att && <span style={{fontSize:8,background:"#e6f9ee",color:C.green,borderRadius:3,padding:"1px 3px",fontWeight:800}}>출근</span>}
+                      </div>
+                      {(holidayName || bd.length > 0) && (
+                        <div style={{fontSize:8,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis",marginTop:1,
+                          color:holidayName?C.red:"#c2185b"}}>
+                          {holidayName || ""}{holidayName && bd.length>0 ? " " : ""}{bd.map(e => "🎂"+e.name).join(" ")}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+              {lanes.length > 0 && (
+                <div style={{position:"absolute",left:0,right:0,top:HEAD,display:"grid",gridTemplateColumns:"repeat(7,1fr)",
+                  gridTemplateRows:`repeat(${lanes.length}, ${LANE}px)`,pointerEvents:"none"}}>
+                  {segs.map(sg => (
+                    <div key={sg.b.key+"-"+wi} style={{gridColumn:`${sg.c0+1} / ${sg.c1+2}`,gridRow:sg.lane+1,height:LANE-3,
+                      marginLeft:sg.contL?0:2,marginRight:sg.contR?0:2,
+                      borderRadius:`${sg.contL?0:4}px ${sg.contR?0:4}px ${sg.contR?0:4}px ${sg.contL?0:4}px`,
+                      background:sg.b.bg,color:sg.b.fg,fontSize:9,fontWeight:700,lineHeight:`${LANE-3}px`,padding:"0 4px",
+                      overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{sg.b.label}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       {selectedDay && (() => {
         const sHoliday = HOLIDAY_MAP[selectedDay];
         const sLeaves = approvedLeaves.filter(l => l.startDate <= selectedDay && l.endDate >= selectedDay);
         const sEvents = (companyEvents||[]).filter(e => e.startDate <= selectedDay && e.endDate >= selectedDay);
         const sPersonal = (personalEvents||[]).filter(pe => pe.date <= selectedDay && (pe.endDate||pe.date) >= selectedDay);
-        const [,sMM,sDD] = selectedDay.split("-");
-        const sBdays = (employees||[]).filter(emp => { const pw=emp.password||""; return pw.length>=6 && pw.slice(2,4)===sMM && pw.slice(4,6)===sDD; });
+        const sBdays = bdaysOn(selectedDay);
+        const sAtt = attendMap && attendMap[selectedDay];
         return (
           <div style={{position:"fixed",inset:0,background:"#0005",zIndex:999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}
             onClick={()=>setSelectedDay(null)}>
@@ -377,6 +426,10 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees }) {
                 <button onClick={()=>setSelectedDay(null)} style={{...btn(C.card,C.sub),borderRadius:"50%",width:28,height:28,padding:0,fontSize:16}}>×</button>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                {sAtt && <div style={{background:"#e6f9ee",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.green}`}}>
+                  <div style={{fontWeight:700,fontSize:14,color:C.green}}>✅ 내 출근</div>
+                  <div style={{fontSize:12,color:C.sub}}>{sAtt.clockIn} → {sAtt.clockOut||"근무중"}</div>
+                </div>}
                 {sHoliday && <div style={{background:"#fff0f0",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.red}`}}>
                   <div style={{fontWeight:700,fontSize:14,color:C.red}}>🗓 {sHoliday}</div>
                   <div style={{fontSize:12,color:C.sub}}>공휴일</div>
@@ -397,7 +450,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees }) {
                   <div style={{fontWeight:700,fontSize:14,color:"#c2185b"}}>🎂 {emp.name} 생일</div>
                   <div style={{fontSize:12,color:C.sub}}>생일 축하해요 🎉</div>
                 </div>)}
-                {!sHoliday && sLeaves.length===0 && sEvents.length===0 && sPersonal.length===0 && sBdays.length===0 &&
+                {!sAtt && !sHoliday && sLeaves.length===0 && sEvents.length===0 && sPersonal.length===0 && sBdays.length===0 &&
                   <div style={{textAlign:"center",color:C.sub,fontSize:13,padding:16}}>일정이 없어요</div>}
               </div>
             </div>
@@ -480,8 +533,10 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
   const remainLeave = user.totalLeave - usedLeave;
   const myLeaves = leaves.filter(l => l.empId===user.id).sort((a,b)=>b.id-a.id);
   const approvedLeaves = leaves.filter(l => l.status==="approved");
-  const thisMonth = new Date().toISOString().slice(0,7);
+  const thisMonth = todayStr().slice(0,7);
   const monthRecs = attendance.filter(a => a.empId===user.id && a.date.startsWith(thisMonth));
+  const myAttendMap = {};
+  attendance.forEach(a => { if (a.empId===user.id && a.clockIn) myAttendMap[a.date] = a; });
 
   const calcHours = (ci, co) => {
     if (!ci||!co) return "-";
@@ -576,89 +631,63 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
       <div style={{padding:16,maxWidth:500,margin:"0 auto"}}>
         {tab==="home" && (
           <div>
-            <div style={{background:C.card,borderRadius:16,padding:20,marginBottom:16,boxShadow:"0 1px 8px #0001"}}>
-              <div style={{fontSize:13,color:C.sub,marginBottom:4}}>오늘 출퇴근</div>
-              <div style={{fontSize:12,color:C.sub,marginBottom:16}}>{new Date().toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"short"})}</div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}}>
-                <div style={{background:C.greenLight,borderRadius:12,padding:"14px 16px"}}>
-                  <div style={{fontSize:11,color:C.green,fontWeight:700}}>출근</div>
-                  <div style={{fontSize:22,fontWeight:800,color:C.text}}>{todayRec?.clockIn||"--:--"}</div>
-                </div>
-                <div style={{background:C.primaryLight,borderRadius:12,padding:"14px 16px"}}>
-                  <div style={{fontSize:11,color:C.primary,fontWeight:700}}>퇴근</div>
-                  <div style={{fontSize:22,fontWeight:800,color:C.text}}>{todayRec?.clockOut||"--:--"}</div>
-                </div>
+            <div style={{background:C.card,borderRadius:16,padding:16,marginBottom:14,boxShadow:"0 1px 8px #0001"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:12}}>
+                <div style={{fontSize:14,fontWeight:800}}>오늘 출퇴근</div>
+                <div style={{fontSize:12,color:C.sub}}>{new Date().toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})}</div>
               </div>
-              {todayRec?.clockIn && todayRec?.clockOut && <div style={{textAlign:"center",fontSize:13,color:C.sub,marginBottom:12}}>근무시간 {calcHours(todayRec.clockIn,todayRec.clockOut)}</div>}
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                <div style={{display:"flex",flexDirection:"column",gap:6}}>
+                <div>
+                  <div style={{background:C.greenLight,borderRadius:12,padding:"10px 12px",marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span style={{fontSize:11,color:C.green,fontWeight:700}}>출근</span>
+                    <span style={{fontSize:18,fontWeight:800,color:C.text}}>{todayRec?.clockIn||"--:--"}</span>
+                  </div>
                   <button onClick={clockIn} disabled={!!todayRec?.clockIn}
-                    style={{...btn(todayRec?.clockIn?"#e9ecef":C.green,todayRec?.clockIn?C.sub:"#fff"),padding:"13px"}}>
+                    style={{...btn(todayRec?.clockIn?"#e9ecef":C.green,todayRec?.clockIn?C.sub:"#fff"),padding:"12px",width:"100%"}}>
                     {todayRec?.clockIn?"출근 완료 ✅":"출근하기 ✅"}</button>
                   {todayRec?.clockIn && !todayRec?.clockOut && (
                     <button onClick={cancelClockIn}
-                      style={{...btn(C.redLight,C.red),padding:"7px",fontSize:12}}>출근 취소 ↩️</button>
+                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>출근 취소 ↩️</button>
                   )}
                 </div>
-                <div style={{display:"flex",flexDirection:"column",gap:6}}>
+                <div>
+                  <div style={{background:C.primaryLight,borderRadius:12,padding:"10px 12px",marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span style={{fontSize:11,color:C.primary,fontWeight:700}}>퇴근</span>
+                    <span style={{fontSize:18,fontWeight:800,color:C.text}}>{todayRec?.clockOut||"--:--"}</span>
+                  </div>
                   <button onClick={clockOut} disabled={!todayRec?.clockIn||!!todayRec?.clockOut}
-                    style={{...btn((!todayRec?.clockIn||todayRec?.clockOut)?"#e9ecef":C.accent,(!todayRec?.clockIn||todayRec?.clockOut)?C.sub:"#fff"),padding:"13px"}}>
+                    style={{...btn((!todayRec?.clockIn||todayRec?.clockOut)?"#e9ecef":C.accent,(!todayRec?.clockIn||todayRec?.clockOut)?C.sub:"#fff"),padding:"12px",width:"100%"}}>
                     {todayRec?.clockOut?"퇴근 완료 👋":"퇴근하기 👋"}</button>
                   {todayRec?.clockOut && (
                     <button onClick={cancelClockOut}
-                      style={{...btn(C.redLight,C.red),padding:"7px",fontSize:12}}>퇴근 취소 ↩️</button>
+                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>퇴근 취소 ↩️</button>
                   )}
                 </div>
               </div>
+              {todayRec?.clockIn && todayRec?.clockOut && <div style={{textAlign:"center",fontSize:13,color:C.sub,marginTop:10}}>근무시간 {calcHours(todayRec.clockIn,todayRec.clockOut)}</div>}
             </div>
-            <div style={{background:C.card,borderRadius:16,padding:20,marginBottom:16,boxShadow:"0 1px 8px #0001"}}>
-              <div style={{fontSize:13,color:C.sub,marginBottom:12}}>휴가 현황</div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
-                {[["총 휴가",user.unlimited?"무제한":user.totalLeave+"일",C.primary],["사용",usedLeave+"일",C.accent],["잔여",user.unlimited?"∞":remainLeave+"일",C.green]].map(([l,v,c]) => (
-                  <div key={l} style={{background:C.bg,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                    <div style={{fontSize:11,color:C.sub}}>{l}</div>
-                    <div style={{fontSize:20,fontWeight:800,color:c}}>{v}</div>
+            <CalendarView leaves={leaves} companyEvents={companyEvents} personalEvents={personalEvents.filter(e=>e.empId===user.id)} employees={employees} attendMap={myAttendMap} />
+            {(() => {
+              const now = new Date();
+              const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+              let workDaysUpTo = 0;
+              for (let d=1; d<=now.getDate(); d++) {
+                if (!isWeekendOrHoliday(`${ym}-${String(d).padStart(2,"0")}`)) workDaysUpTo++;
+              }
+              const myCount = new Set(monthRecs.filter(r=>r.clockIn).map(r=>r.date)).size;
+              return (
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                  <div style={{background:C.card,borderRadius:14,padding:"14px 16px",boxShadow:"0 1px 8px #0001"}}>
+                    <div style={{fontSize:11,color:C.sub}}>이번달 출근</div>
+                    <div style={{fontSize:20,fontWeight:800,color:C.primary}}>{myCount}일 <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 영업일 {workDaysUpTo}일</span></div>
                   </div>
-                ))}
-              </div>
-            </div>
-            <div style={{background:C.card,borderRadius:16,padding:20,marginBottom:16,boxShadow:"0 1px 8px #0001"}}>
-              <div style={{fontSize:13,color:C.sub,marginBottom:12}}>이번달 출근일수</div>
-              {(() => {
-                const now = new Date();
-                const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
-                const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-                let workDaysUpTo = 0;
-                for (let d=1; d<=now.getDate(); d++) {
-                  const ds = `${ym}-${String(d).padStart(2,"0")}`;
-                  if (!isWeekendOrHoliday(ds)) workDaysUpTo++;
-                }
-                const myCount = new Set(monthRecs.filter(r=>r.clockIn).map(r=>r.date)).size;
-                return (
-                  <div style={{display:"flex",alignItems:"center",gap:16}}>
-                    <div style={{fontSize:42,fontWeight:800,color:C.primary,lineHeight:1}}>{myCount}</div>
-                    <div>
-                      <div style={{fontSize:13,color:C.text,fontWeight:600}}>일 출근</div>
-                      <div style={{fontSize:12,color:C.sub}}>영업일 기준 {workDaysUpTo}일 중</div>
-                    </div>
+                  <div style={{background:C.card,borderRadius:14,padding:"14px 16px",boxShadow:"0 1px 8px #0001"}}>
+                    <div style={{fontSize:11,color:C.sub}}>잔여 휴가</div>
+                    <div style={{fontSize:20,fontWeight:800,color:C.green}}>{user.unlimited?"∞":remainLeave+"일"} <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 사용 {usedLeave}일</span></div>
                   </div>
-                );
-              })()}
-            </div>
-            <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 8px #0001"}}>
-              <div style={{fontSize:13,color:C.sub,marginBottom:12}}>이번달 근무 기록</div>
-              {monthRecs.length===0
-                ? <div style={{textAlign:"center",color:C.sub,fontSize:13,padding:"20px 0"}}>기록이 없어요</div>
-                : <div style={{display:"flex",flexDirection:"column",gap:8}}>
-                    {monthRecs.slice(-5).reverse().map(r => (
-                      <div key={r.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:C.bg,borderRadius:10,padding:"10px 14px"}}>
-                        <div style={{fontSize:13,fontWeight:600}}>{fmt(r.date)}</div>
-                        <div style={{fontSize:13,color:C.sub}}>{r.clockIn} → {r.clockOut||"근무중"}</div>
-                        <div style={{fontSize:12,color:C.primary}}>{calcHours(r.clockIn,r.clockOut)}</div>
-                      </div>
-                    ))}
-                  </div>}
-            </div>
+                </div>
+              );
+            })()}
           </div>
         )}
         {tab==="apply" && (
@@ -1174,7 +1203,7 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
   const done = supplies.filter(s=>s.status==="done").sort((a,b)=>b.id-a.id);
 
   const markDone = async (id) => {
-    await dbUpdate("supply_requests", id, { status:"done", doneAt: todayStr() });
+    await dbUpdate("supply_requests", id, { status:"done", done_at: todayStr() });
     setSupplies(prev => prev.map(s => s.id===id ? {...s,status:"done",doneAt:todayStr()} : s));
     const req = supplies.find(s=>s.id===id);
     if (req) sendPushNotification(`emp:${req.empId}`, "✅ 물품 요청 처리됐어요!", `${req.item} 처리 완료됐어요 📦`, "supply-done");
