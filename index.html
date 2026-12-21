@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="DYNA team"/>
-<meta name="theme-color" content="#8b7355"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23fdfaf5'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%233d3028'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%233d3028'%3Eeveri%3C/text%3E%3C/svg%3E"/>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23fdfaf5'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%233d3028'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%233d3028'%3Eeveri%3C/text%3E%3C/svg%3E"/>
+<meta name="theme-color" content="#111111"/>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffffff'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eeveri%3C/text%3E%3C/svg%3E"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffffff'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eeveri%3C/text%3E%3C/svg%3E"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0;}html{-webkit-text-size-adjust:100%;background:#5c4a35;}body{font-family:system-ui,-apple-system,sans-serif;background:#f5f0e8;padding-bottom:env(safe-area-inset-bottom);}input,select,textarea{font-size:16px !important;}</style>
+<style>*{box-sizing:border-box;margin:0;padding:0;}html{-webkit-text-size-adjust:100%;background:#111111;}body{font-family:system-ui,-apple-system,sans-serif;background:#f6f6f6;padding-bottom:env(safe-area-inset-bottom);}input,select,textarea{font-size:16px !important;}</style>
 </head>
 <body>
 <div id="root"></div>
@@ -34,7 +34,7 @@ const INITIAL_EMPLOYEES = [
 ];
 
 const ADMIN = { id: 77, name: "최윤정", role: "admin", password: "871031" };
-const EVENT_COLORS = ["#3b5bdb","#f76707","#2f9e44","#e03131","#7c3aed","#0ca678"];
+const EVENT_COLORS = ["#111111","#444444","#777777","#999999","#222222","#555555"];
 const EVENT_TYPES = ["팝업", "워크샵", "할인행사", "회의", "기타"];
 
 const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
@@ -174,7 +174,7 @@ async function dbLoad(table) {
   return data.map(r => {
     if (table === "attendance") return { id: r.id, empId: r.emp_id, date: r.date, clockIn: r.clock_in, clockOut: r.clock_out };
     if (table === "leaves") return { id: r.id, empId: r.emp_id, empName: r.emp_name, startDate: r.start_date, endDate: r.end_date, reason: r.reason, leaveType: r.leave_type, halfType: r.half_type, status: r.status, appliedAt: r.applied_at, startHalf: r.start_half||false, endHalf: r.end_half||false };
-    if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: r.color };
+    if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: "#111111" };
     if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at };
     if (table === "supply_requests") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, qty: r.qty, note: r.note, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
     return r;
@@ -214,10 +214,10 @@ function calcUsedLeave(leaves, empId) {
 }
 
 const C = {
-  bg:"#f5f0e8", card:"#fdfaf5", primary:"#8b7355", primaryLight:"#f0e8d8",
-  accent:"#c4956a", green:"#6b8f71", greenLight:"#e8f0e9",
-  red:"#b85c5c", redLight:"#fdf0f0", yellow:"#c4a45a", yellowLight:"#fdf6e3",
-  text:"#3d3028", sub:"#9e8e7e", border:"#e8ddd0",
+  bg:"#f6f6f6", card:"#ffffff", primary:"#111111", primaryLight:"#efefef",
+  accent:"#444444", green:"#111111", greenLight:"#efefef",
+  red:"#666666", redLight:"#f0f0f0", yellow:"#888888", yellowLight:"#f3f3f3",
+  text:"#111111", sub:"#777777", border:"#e4e4e4",
 };
 
 const btn = (bg, color="#fff", extra={}) => ({
@@ -319,9 +319,9 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
   const bars = [
     ...approvedLeaves.map(l => ({ key:"l"+l.id, start:l.startDate, end:l.endDate||l.startDate,
       label: l.empName + (l.leaveType==="반차" ? (l.halfType==="오후"?" 오후":" 오전") : ""),
-      bg: l.leaveType==="반차" ? "#fff3cd" : "#e7edff", fg: l.leaveType==="반차" ? "#b45309" : C.primary })),
-    ...(companyEvents||[]).map(e => ({ key:"e"+e.id, start:e.startDate, end:e.endDate||e.startDate, label:e.title, bg:e.color+"33", fg:e.color })),
-    ...(personalEvents||[]).map(pe => ({ key:"p"+pe.id, start:pe.date, end:pe.endDate||pe.date, label:"📌"+pe.title, bg:"#f0fff4", fg:"#2d8a4e" })),
+      bg: l.leaveType==="반차" ? "#d9d9d9" : "#111111", fg: l.leaveType==="반차" ? "#111111" : "#ffffff" })),
+    ...(companyEvents||[]).map(e => ({ key:"e"+e.id, start:e.startDate, end:e.endDate||e.startDate, label:e.title, bg:"#ffffff", fg:"#111111", bd:"1px solid #111111" })),
+    ...(personalEvents||[]).map(pe => ({ key:"p"+pe.id, start:pe.date, end:pe.endDate||pe.date, label:"📌"+pe.title, bg:"#ececec", fg:"#555555" })),
   ];
 
   const cells = [...Array(firstDay).fill(null), ...Array.from({length:daysInMonth}, (_,i)=>i+1)];
@@ -342,7 +342,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
       <div style={{background:C.card,borderRadius:16,overflow:"hidden",boxShadow:"0 1px 8px #0001",marginBottom:16}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",background:C.primary}}>
           {DAYS.map((d,i) => <div key={d} style={{textAlign:"center",padding:"8px 0",fontSize:12,fontWeight:700,
-            color:i===0?"#ffa8a8":i===6?"#a8c8ff":"#fff"}}>{d}</div>)}
+            color:i===0?"#cccccc":i===6?"#cccccc":"#fff"}}>{d}</div>)}
         </div>
         {weeks.map((wk, wi) => {
           const segs = [];
@@ -377,16 +377,16 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                   return (
                     <div key={c} onClick={() => hasContent && setSelectedDay(s)}
                       style={{minHeight:h,borderRight:`1px solid ${C.border}`,padding:"4px 2px 0",overflow:"hidden",
-                        background:isToday?"#eef2ff":holidayName?"#fff8f8":"white",cursor:hasContent?"pointer":"default"}}>
+                        background:isToday?"#f0f0f0":holidayName?"#f7f7f7":"white",cursor:hasContent?"pointer":"default"}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"0 1px"}}>
                         <div style={{fontSize:12,width:20,height:20,background:isToday?C.primary:"none",
-                          color:isToday?"#fff":isRed?C.red:c===6?"#4dabf7":C.text,borderRadius:"50%",
+                          color:isToday?"#fff":isRed?C.red:c===6?"#777777":C.text,borderRadius:"50%",
                           display:"flex",alignItems:"center",justifyContent:"center",fontWeight:isToday?800:400}}>{d}</div>
-                        {att && <span style={{fontSize:8,background:"#e6f9ee",color:C.green,borderRadius:3,padding:"1px 3px",fontWeight:800}}>출근</span>}
+                        {att && <span style={{fontSize:8,background:"#111111",color:"#ffffff",borderRadius:3,padding:"1px 3px",fontWeight:800}}>출근</span>}
                       </div>
                       {(holidayName || bd.length > 0) && (
                         <div style={{fontSize:8,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis",marginTop:1,
-                          color:holidayName?C.red:"#c2185b"}}>
+                          color:holidayName?C.red:"#333333"}}>
                           {holidayName || ""}{holidayName && bd.length>0 ? " " : ""}{bd.map(e => "🎂"+e.name).join(" ")}
                         </div>
                       )}
@@ -401,7 +401,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                     <div key={sg.b.key+"-"+wi} style={{gridColumn:`${sg.c0+1} / ${sg.c1+2}`,gridRow:sg.lane+1,height:LANE-3,
                       marginLeft:sg.contL?0:2,marginRight:sg.contR?0:2,
                       borderRadius:`${sg.contL?0:4}px ${sg.contR?0:4}px ${sg.contR?0:4}px ${sg.contL?0:4}px`,
-                      background:sg.b.bg,color:sg.b.fg,fontSize:9,fontWeight:700,lineHeight:`${LANE-3}px`,padding:"0 4px",
+                      background:sg.b.bg,color:sg.b.fg,border:sg.b.bd||"none",fontSize:9,fontWeight:700,lineHeight:`${LANE-3-(sg.b.bd?2:0)}px`,padding:"0 4px",
                       overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{sg.b.label}</div>
                   ))}
                 </div>
@@ -426,11 +426,11 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                 <button onClick={()=>setSelectedDay(null)} style={{...btn(C.card,C.sub),borderRadius:"50%",width:28,height:28,padding:0,fontSize:16}}>×</button>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:8}}>
-                {sAtt && <div style={{background:"#e6f9ee",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.green}`}}>
+                {sAtt && <div style={{background:"#efefef",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.green}`}}>
                   <div style={{fontWeight:700,fontSize:14,color:C.green}}>✅ 내 출근</div>
                   <div style={{fontSize:12,color:C.sub}}>{sAtt.clockIn} → {sAtt.clockOut||"근무중"}</div>
                 </div>}
-                {sHoliday && <div style={{background:"#fff0f0",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.red}`}}>
+                {sHoliday && <div style={{background:"#f0f0f0",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.red}`}}>
                   <div style={{fontWeight:700,fontSize:14,color:C.red}}>🗓 {sHoliday}</div>
                   <div style={{fontSize:12,color:C.sub}}>공휴일</div>
                 </div>}
@@ -442,12 +442,12 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                   <div style={{fontWeight:700,fontSize:14}}>{l.empName} {l.leaveType==="반차"?`${l.halfType||"오전"}반차`:"휴가"}</div>
                   <div style={{fontSize:12,color:C.sub}}>{l.leaveType==="반차"?"0.5일":diffDays(l.startDate,l.endDate)+"일"}</div>
                 </div>)}
-                {sPersonal.map(pe => <div key={pe.id} style={{background:"#f0fff4",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #2d8a4e"}}>
-                  <div style={{fontWeight:700,fontSize:14,color:"#2d8a4e"}}>📌 {pe.title}{pe.empName?` (${pe.empName})`:""}</div>
+                {sPersonal.map(pe => <div key={pe.id} style={{background:"#ececec",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #555555"}}>
+                  <div style={{fontWeight:700,fontSize:14,color:"#555555"}}>📌 {pe.title}{pe.empName?` (${pe.empName})`:""}</div>
                   <div style={{fontSize:12,color:C.sub}}>개인일정</div>
                 </div>)}
-                {sBdays.map((emp,idx) => <div key={"sbd"+idx} style={{background:"#fff0f8",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #c2185b"}}>
-                  <div style={{fontWeight:700,fontSize:14,color:"#c2185b"}}>🎂 {emp.name} 생일</div>
+                {sBdays.map((emp,idx) => <div key={"sbd"+idx} style={{background:"#f0f0f0",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #333333"}}>
+                  <div style={{fontWeight:700,fontSize:14,color:"#333333"}}>🎂 {emp.name} 생일</div>
                   <div style={{fontSize:12,color:C.sub}}>생일 축하해요 🎉</div>
                 </div>)}
                 {!sAtt && !sHoliday && sLeaves.length===0 && sEvents.length===0 && sPersonal.length===0 && sBdays.length===0 &&
@@ -461,10 +461,11 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
   );
 }
 
-function CompanyEventManager({ companyEvents, setCompanyEvents, showToast }) {
+function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDelete=true }) {
   const [form, setForm] = useState({ title:"", type:"팝업", startDate:todayStr(), endDate:todayStr(), color:EVENT_COLORS[0] });
   const addEvent = async () => {
     if (!form.title.trim()) { showToast("일정 이름을 입력해주세요!"); return; }
+    if (form.endDate < form.startDate) { showToast("종료일이 시작일보다 빨라요!"); return; }
     const ev = { id:Date.now(), ...form };
     await dbUpsert("company_events", ev);
     setCompanyEvents(prev => [...prev, ev]);
@@ -496,13 +497,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast }) {
           <div><label style={{fontSize:13,color:C.sub,fontWeight:700}}>종료일</label>
             <input type="date" value={form.endDate} onChange={e => setForm(f=>({...f,endDate:e.target.value}))} style={{...inp(),marginTop:6,padding:"10px 12px",fontSize:13}} /></div>
         </div>
-        <label style={{fontSize:13,color:C.sub,fontWeight:700}}>색상</label>
-        <div style={{display:"flex",gap:8,marginTop:6,marginBottom:16}}>
-          {EVENT_COLORS.map(c => <div key={c} onClick={() => setForm(f=>({...f,color:c}))}
-            style={{width:28,height:28,borderRadius:"50%",background:c,cursor:"pointer",
-              border:form.color===c?`3px solid ${C.text}`:"3px solid transparent"}} />)}
-        </div>
-        <button onClick={addEvent} style={{...btn(C.primary),width:"100%",padding:"13px"}}>일정 추가하기 +</button>
+        <button onClick={addEvent} style={{...btn(C.primary),width:"100%",padding:"13px",marginTop:2}}>일정 추가하기 +</button>
       </div>
       <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>등록된 일정</div>
       {companyEvents.length === 0
@@ -515,7 +510,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast }) {
                   <div style={{fontWeight:700,fontSize:14}}>{e.title}</div>
                   <div style={{fontSize:12,color:C.sub,marginTop:2}}>{e.type} · {fmt(e.startDate)}{e.startDate!==e.endDate?` ~ ${fmt(e.endDate)}`:""}</div>
                 </div>
-                <button onClick={() => deleteEvent(e.id)} style={{...btn(C.redLight,C.red),fontSize:12,padding:"6px 12px"}}>삭제</button>
+                {canDelete && <button onClick={() => deleteEvent(e.id)} style={{...btn(C.redLight,C.red),fontSize:12,padding:"6px 12px"}}>삭제</button>}
               </div>
             ))}
           </div>}
@@ -523,7 +518,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast }) {
   );
 }
 
-function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, personalEvents, setPersonalEvents, notices, supplies, setSupplies, onLogout }) {
+function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, setPersonalEvents, notices, supplies, setSupplies, onLogout }) {
   const [tab, setTab] = useState("home");
   const [leaveForm, setLeaveForm] = useState({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, startHalfType:"오전", endHalf:false, endHalfType:"오후" });
   const [toast, setToast] = useState("");
@@ -602,7 +597,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
   };
 
   const statusBadge = (s) => {
-    const map = { pending:["대기중",C.yellow,C.yellowLight], approved:["승인됨",C.green,C.greenLight], rejected:["반려됨",C.red,C.redLight], cancel_requested:["취소신청중","#e03131","#fff0f0"] };
+    const map = { pending:["대기중",C.yellow,C.yellowLight], approved:["승인됨",C.green,C.greenLight], rejected:["반려됨",C.red,C.redLight], cancel_requested:["취소신청중","#444444","#f0f0f0"] };
     const [label,color,bg] = map[s]||["?",C.sub,C.bg];
     return <span style={{fontSize:12,fontWeight:700,color,background:bg,padding:"3px 10px",borderRadius:20}}>{label}</span>;
   };
@@ -799,8 +794,8 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                       {l.status==="pending" && <button onClick={()=>cancelLeave(l.id)}
                         style={{...btn(C.redLight,C.red),marginTop:10,fontSize:12,padding:"6px 14px"}}>취소하기</button>}
                       {l.status==="approved" && <button onClick={()=>requestCancelLeave(l.id)}
-                        style={{...btn("#fff0f0","#e03131"),marginTop:10,fontSize:12,padding:"6px 14px",border:"1px solid #e03131"}}>취소 신청</button>}
-                      {l.status==="cancel_requested" && <span style={{fontSize:12,color:"#e03131",marginTop:10,display:"block"}}>⏳ 취소 승인 대기중</span>}
+                        style={{...btn("#f0f0f0","#444444"),marginTop:10,fontSize:12,padding:"6px 14px",border:"1px solid #444444"}}>취소 신청</button>}
+                      {l.status==="cancel_requested" && <span style={{fontSize:12,color:"#444444",marginTop:10,display:"block"}}>⏳ 취소 승인 대기중</span>}
                     </div>
                   ))}
                 </div>}
@@ -810,6 +805,8 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
           <div>
             <PersonalEventForm user={user} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} />
             <CalendarView leaves={leaves} companyEvents={companyEvents} personalEvents={personalEvents.filter(e=>e.empId===user.id)} employees={employees} />
+            <div style={{fontSize:14,fontWeight:800,margin:"24px 0 12px"}}>📌 회사 일정 (모두에게 보여요)</div>
+            <CompanyEventManager companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} showToast={showToast} canDelete={false} />
           </div>
         )}
         {tab==="notice" && (
@@ -1043,7 +1040,7 @@ function AdminMyLeaveTab({ leaves, setLeaves, showToast }) {
                 </div>
                 {l.reason && <div style={{fontSize:12,color:C.sub}}>{l.reason}</div>}
               </div>
-              <button onClick={()=>deleteLeave(l.id)} style={{...btn("#fff0f0","#e03131"),fontSize:12,padding:"6px 12px",border:`1px solid #fcc`}}>삭제</button>
+              <button onClick={()=>deleteLeave(l.id)} style={{...btn("#f0f0f0","#444444"),fontSize:12,padding:"6px 12px",border:`1px solid #dddddd`}}>삭제</button>
             </div>
           </div>
         ))}
@@ -1107,7 +1104,7 @@ function AdminAttendTab({ employees, attendance, tStr }) {
         </div>
       </div>
       <div style={{background:C.card,borderRadius:16,overflow:"hidden",boxShadow:"0 1px 8px #0001"}}>
-        <div style={{display:"grid",gridTemplateColumns:"1fr auto auto",background:"#5c4a35",color:"#fff",padding:"10px 16px",fontSize:12,fontWeight:700,gap:8}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr auto auto",background:"#111111",color:"#fff",padding:"10px 16px",fontSize:12,fontWeight:700,gap:8}}>
           <span>이름</span>
           <span style={{textAlign:"center",minWidth:60}}>출근일</span>
           <span style={{textAlign:"center",minWidth:60}}>/ 영업일</span>
@@ -1115,7 +1112,7 @@ function AdminAttendTab({ employees, attendance, tStr }) {
         {employees.map((emp,i) => {
           const empDays = new Set(monthAttend.filter(a=>a.empId===emp.id && a.clockIn).map(a=>a.date)).size;
           return (
-            <div key={emp.id} style={{display:"grid",gridTemplateColumns:"1fr auto auto",padding:"12px 16px",gap:8,alignItems:"center",borderTop:i>0?`1px solid ${C.border}`:"none",background:i%2===0?"transparent":"#faf7f2"}}>
+            <div key={emp.id} style={{display:"grid",gridTemplateColumns:"1fr auto auto",padding:"12px 16px",gap:8,alignItems:"center",borderTop:i>0?`1px solid ${C.border}`:"none",background:i%2===0?"transparent":"#fafafa"}}>
               <span style={{fontWeight:600,fontSize:14}}>{emp.name}</span>
               <span style={{textAlign:"center",fontSize:16,fontWeight:800,color:C.primary,minWidth:60}}>{empDays}일</span>
               <span style={{textAlign:"center",fontSize:13,color:C.sub,minWidth:60}}>/ {workDaysUpTo}일</span>
@@ -1187,7 +1184,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
               <div key={n.id} style={{background:C.card,borderRadius:14,padding:"16px 18px",boxShadow:"0 1px 6px #0001"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
                   <div style={{fontWeight:800,fontSize:15}}>{n.title}</div>
-                  <button onClick={()=>del(n.id)} style={{...btn("#f8f4ee",C.sub),fontSize:11,padding:"3px 8px",border:`1px solid ${C.border}`}}>삭제</button>
+                  <button onClick={()=>del(n.id)} style={{...btn("#f3f3f3",C.sub),fontSize:11,padding:"3px 8px",border:`1px solid ${C.border}`}}>삭제</button>
                 </div>
                 {n.body && <div style={{fontSize:13,color:C.text,marginBottom:6,lineHeight:1.5}}>{n.body}</div>}
                 <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.target==="all"?"전체":(employees.find(e=>String(e.id)===n.target)?.name||n.target)}</div>
@@ -1248,7 +1245,7 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
                   <div style={{fontWeight:600,fontSize:14}}>{s.empName} · {s.item} {s.qty&&`(${s.qty})`}</div>
                   <div style={{fontSize:11,color:C.sub}}>{s.doneAt||s.createdAt}</div>
                 </div>
-                <button onClick={()=>del(s.id)} style={{...btn("#f8f4ee",C.sub),fontSize:11,padding:"3px 8px",border:`1px solid ${C.border}`}}>삭제</button>
+                <button onClick={()=>del(s.id)} style={{...btn("#f3f3f3",C.sub),fontSize:11,padding:"3px 8px",border:`1px solid ${C.border}`}}>삭제</button>
               </div>
             ))}
           </div>
@@ -1309,7 +1306,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
   return (
     <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column"}}>
       <Toast msg={toast} />
-      <div style={{background:"#5c4a35",padding:"16px 20px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
+      <div style={{background:"#111111",padding:"16px 20px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
             <button onClick={()=>setMenuOpen(v=>!v)}
@@ -1336,14 +1333,14 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
       {/* 슬라이드 메뉴 */}
       <div style={{position:"fixed",top:0,left:menuOpen?0:-200,width:200,height:"100vh",background:C.card,
         boxShadow:"2px 0 16px #0002",zIndex:101,transition:"left 0.25s ease",display:"flex",flexDirection:"column"}}>
-        <div style={{background:"#5c4a35",padding:"20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
+        <div style={{background:"#111111",padding:"20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
           <div style={{fontSize:13,opacity:0.8}}>관리자 메뉴 👑</div>
           <div style={{fontSize:17,fontWeight:800,marginTop:2}}>최윤정 사장님</div>
         </div>
         <div style={{flex:1,paddingTop:8}}>
           {TABS.map(t => (
             <button key={t.k} onClick={()=>{setTab(t.k);setMenuOpen(false);}}
-              style={{display:"block",width:"100%",border:"none",background:tab===t.k?"#f0ebff":"none",cursor:"pointer",
+              style={{display:"block",width:"100%",border:"none",background:tab===t.k?"#efefef":"none",cursor:"pointer",
                 padding:"14px 20px",fontSize:13,fontWeight:700,color:tab===t.k?C.primary:C.text,textAlign:"left",
                 borderLeft:tab===t.k?`4px solid ${C.primary}`:"4px solid transparent"}}>
               {t.label}
@@ -1358,11 +1355,11 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
           <div>
             {cancelRequestLeaves.length>0 && (
               <div style={{marginBottom:20}}>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:"#e03131"}}>↩️ 취소 신청 대기 ({cancelRequestLeaves.length}건)</div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:"#444444"}}>↩️ 취소 신청 대기 ({cancelRequestLeaves.length}건)</div>
                 <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   {cancelRequestLeaves.map(l => (
-                    <div key={l.id} style={{background:C.card,borderRadius:16,padding:18,boxShadow:"0 1px 8px #0001",borderLeft:"4px solid #e03131"}}>
-                      <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>{l.empName} <span style={{fontSize:12,color:"#e03131",fontWeight:400}}>취소 요청</span></div>
+                    <div key={l.id} style={{background:C.card,borderRadius:16,padding:18,boxShadow:"0 1px 8px #0001",borderLeft:"4px solid #444444"}}>
+                      <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>{l.empName} <span style={{fontSize:12,color:"#444444",fontWeight:400}}>취소 요청</span></div>
                       <div style={{fontSize:14,color:C.sub,marginBottom:10}}>{l.leaveType==="반차"?`${fmt(l.startDate)} (${l.halfType||"오전"}반차)`:`${fmt(l.startDate)} ~ ${fmt(l.endDate)}`}</div>
                       <div style={{display:"flex",gap:8}}>
                         <button onClick={()=>confirmCancel(l.id)} style={{...btn(C.red),flex:1}}>취소 승인 ✅</button>
@@ -1397,7 +1394,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
                 ? <div style={{textAlign:"center",color:C.sub,padding:"30px 0"}}>신청 내역이 없어요</div>
                 : <div style={{display:"flex",flexDirection:"column",gap:8}}>
                     {[...leaves].sort((a,b)=>b.id-a.id).map(l => {
-                      const color={approved:C.green,rejected:C.red,pending:C.yellow,cancel_requested:"#e03131"}[l.status]||C.sub;
+                      const color={approved:C.green,rejected:C.red,pending:C.yellow,cancel_requested:"#444444"}[l.status]||C.sub;
                       const label={approved:"승인",rejected:"반려",pending:"대기",cancel_requested:"취소신청"}[l.status]||"?";
                       return (
                         <div key={l.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001"}}>
@@ -1515,16 +1512,16 @@ function App() {
   const logout = () => { setUser(null); saveState("currentUser", null); };
 
   if (loading) return (
-    <div style={{minHeight:"100vh",background:"#f5f0e8",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12}}>
+    <div style={{minHeight:"100vh",background:"#f6f6f6",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12}}>
       <div style={{fontSize:36}}>🏢</div>
-      <div style={{fontSize:16,fontWeight:700,color:"#8b7355"}}>DYNA team</div>
-      <div style={{fontSize:13,color:"#9e8e7e"}}>데이터 불러오는 중...</div>
+      <div style={{fontSize:16,fontWeight:700,color:"#111111"}}>DYNA team</div>
+      <div style={{fontSize:13,color:"#777777"}}>데이터 불러오는 중...</div>
     </div>
   );
 
   if (!user) return <LoginScreen employees={employees} onLogin={login} />;
   if (user.role==="admin") return <AdminScreen employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} onLogout={logout} />;
-  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} onLogout={logout} />;
+  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} onLogout={logout} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
