@@ -10,11 +10,21 @@
 <meta name="theme-color" content="#111111"/>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffffff'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eeveri%3C/text%3E%3C/svg%3E"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffffff'/%3E%3Ctext x='90' y='82' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eurvs%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='42' font-weight='900' text-anchor='middle' fill='%23111111'%3Eeveri%3C/text%3E%3C/svg%3E"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
-<style>*{box-sizing:border-box;margin:0;padding:0;}html{-webkit-text-size-adjust:100%;background:#111111;}body{font-family:system-ui,-apple-system,sans-serif;background:#f6f6f6;padding-bottom:env(safe-area-inset-bottom);}input,select,textarea{font-size:16px !important;}</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;background:#111111;}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f6f6f6;color:#111;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;}
+button,input,select,textarea{font-family:inherit;}
+input,select,textarea{font-size:16px !important;min-width:0;max-width:100%;}
+input:focus,select:focus,textarea:focus{border-color:#111 !important;box-shadow:0 0 0 3px rgba(0,0,0,0.07);outline:none;}
+button{-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+button:active{opacity:.75;}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -221,14 +231,34 @@ const C = {
 };
 
 const btn = (bg, color="#fff", extra={}) => ({
-  background:bg, color, border:"none", borderRadius:10,
-  padding:"10px 20px", fontWeight:700, fontSize:14, cursor:"pointer", ...extra,
+  background:bg, color, border:"none", borderRadius:8,
+  padding:"10px 20px", fontWeight:600, fontSize:14, cursor:"pointer", ...extra,
 });
+
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  apply:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  list:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.5 4 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
+};
+function Icon({ name, size=22 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html: ICONS[name]||""}} />;
+}
+function Logo({ size=56 }) {
+  return <div style={{width:size,height:size,borderRadius:size*0.25,background:"#111",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*0.42,fontWeight:700,margin:"0 auto"}}>D</div>;
+}
 
 function Toast({ msg }) {
   if (!msg) return null;
-  return <div style={{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",background:C.text,
-    color:"#fff",padding:"12px 24px",borderRadius:50,fontSize:14,fontWeight:700,zIndex:999,whiteSpace:"nowrap"}}>{msg}</div>;
+  return <div style={{position:"fixed",top:"calc(env(safe-area-inset-top) + 14px)",left:"50%",transform:"translateX(-50%)",background:"#111",
+    color:"#fff",padding:"11px 20px",borderRadius:10,fontSize:14,fontWeight:600,zIndex:999,whiteSpace:"nowrap",boxShadow:"0 6px 24px rgba(0,0,0,0.25)"}}>{msg}</div>;
 }
 
 function LoginScreen({ employees, onLogin }) {
@@ -251,11 +281,11 @@ function LoginScreen({ employees, onLogin }) {
     <div style={{minHeight:"100vh",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:20,paddingTop:"calc(40px + env(safe-area-inset-top))"}}>
       <div style={{width:"100%",maxWidth:400}}>
         <div style={{textAlign:"center",marginBottom:32}}>
-          <div style={{fontSize:40,marginBottom:8}}>🏢</div>
-          <h1 style={{margin:0,fontSize:24,fontWeight:800,color:C.text}}>DYNA team</h1>
+          <div style={{marginBottom:14}}><Logo size={56} /></div>
+          <h1 style={{margin:0,fontSize:24,fontWeight:700,color:C.text}}>DYNA team</h1>
           <p style={{margin:"6px 0 0",color:C.sub,fontSize:14}}>출퇴근 · 휴가 관리</p>
         </div>
-        <div style={{background:C.card,borderRadius:16,padding:24,boxShadow:"0 2px 16px #0001"}}>
+        <div style={{background:C.card,borderRadius:12,padding:24,boxShadow:"0 0 0 1px #ececec"}}>
           <div style={{display:"flex",marginBottom:20,background:C.bg,borderRadius:10,padding:4}}>
             {["직원 로그인","관리자 로그인"].map((t,i) => (
               <button key={i} onClick={() => { setMode(i===0?"emp":"admin"); setErr(""); setNameInput(""); setPw(""); }}
@@ -321,7 +351,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
       label: l.empName + (l.leaveType==="반차" ? (l.halfType==="오후"?" 오후":" 오전") : ""),
       bg: l.leaveType==="반차" ? "#d9d9d9" : "#111111", fg: l.leaveType==="반차" ? "#111111" : "#ffffff" })),
     ...(companyEvents||[]).map(e => ({ key:"e"+e.id, start:e.startDate, end:e.endDate||e.startDate, label:e.title, bg:"#ffffff", fg:"#111111", bd:"1px solid #111111" })),
-    ...(personalEvents||[]).map(pe => ({ key:"p"+pe.id, start:pe.date, end:pe.endDate||pe.date, label:"📌"+pe.title, bg:"#ececec", fg:"#555555" })),
+    ...(personalEvents||[]).map(pe => ({ key:"p"+pe.id, start:pe.date, end:pe.endDate||pe.date, label:""+pe.title, bg:"#ececec", fg:"#555555" })),
   ];
 
   const cells = [...Array(firstDay).fill(null), ...Array.from({length:daysInMonth}, (_,i)=>i+1)];
@@ -335,14 +365,14 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
         <button onClick={() => { if(month===0){setMonth(11);setYear(y=>y-1);}else setMonth(m=>m-1); }}
           style={{...btn(C.card,C.text),border:`1px solid ${C.border}`,padding:"8px 14px"}}>←</button>
-        <div style={{fontWeight:800,fontSize:17}}>{year}년 {MN[month]}</div>
+        <div style={{fontWeight:700,fontSize:17}}>{year}년 {MN[month]}</div>
         <button onClick={() => { if(month===11){setMonth(0);setYear(y=>y+1);}else setMonth(m=>m+1); }}
           style={{...btn(C.card,C.text),border:`1px solid ${C.border}`,padding:"8px 14px"}}>→</button>
       </div>
-      <div style={{background:C.card,borderRadius:16,overflow:"hidden",boxShadow:"0 1px 8px #0001",marginBottom:16}}>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",background:C.primary}}>
-          {DAYS.map((d,i) => <div key={d} style={{textAlign:"center",padding:"8px 0",fontSize:12,fontWeight:700,
-            color:i===0?"#cccccc":i===6?"#cccccc":"#fff"}}>{d}</div>)}
+      <div style={{background:C.card,borderRadius:12,overflow:"hidden",boxShadow:"0 0 0 1px #ececec",marginBottom:16}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",background:"#fafafa",borderBottom:`1px solid ${C.border}`}}>
+          {DAYS.map((d,i) => <div key={d} style={{textAlign:"center",padding:"9px 0",fontSize:12,fontWeight:600,
+            color:i===0?"#111":"#8a8a8a"}}>{d}</div>)}
         </div>
         {weeks.map((wk, wi) => {
           const segs = [];
@@ -364,7 +394,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
           const h = Math.max(56, HEAD + lanes.length * LANE + 6);
           return (
             <div key={wi} style={{position:"relative",borderBottom:`1px solid ${C.border}`}}>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)"}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))"}}>
                 {wk.map((d, c) => {
                   if (!d) return <div key={c} style={{minHeight:h,borderRight:`1px solid ${C.border}`}} />;
                   const s = ds(d);
@@ -382,12 +412,12 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                         <div style={{fontSize:12,width:20,height:20,background:isToday?C.primary:"none",
                           color:isToday?"#fff":isRed?C.red:c===6?"#777777":C.text,borderRadius:"50%",
                           display:"flex",alignItems:"center",justifyContent:"center",fontWeight:isToday?800:400}}>{d}</div>
-                        {att && <span style={{fontSize:8,background:"#111111",color:"#ffffff",borderRadius:3,padding:"1px 3px",fontWeight:800}}>출근</span>}
+                        {att && <span style={{fontSize:8,background:"#111111",color:"#ffffff",borderRadius:3,padding:"1px 3px",fontWeight:700}}>출근</span>}
                       </div>
                       {(holidayName || bd.length > 0) && (
                         <div style={{fontSize:8,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis",marginTop:1,
                           color:holidayName?C.red:"#333333"}}>
-                          {holidayName || ""}{holidayName && bd.length>0 ? " " : ""}{bd.map(e => "🎂"+e.name).join(" ")}
+                          {holidayName || ""}{holidayName && bd.length>0 ? " " : ""}{bd.map(e => "생일 "+e.name).join(" ")}
                         </div>
                       )}
                     </div>
@@ -395,7 +425,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                 })}
               </div>
               {lanes.length > 0 && (
-                <div style={{position:"absolute",left:0,right:0,top:HEAD,display:"grid",gridTemplateColumns:"repeat(7,1fr)",
+                <div style={{position:"absolute",left:0,right:0,top:HEAD,display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",
                   gridTemplateRows:`repeat(${lanes.length}, ${LANE}px)`,pointerEvents:"none"}}>
                   {segs.map(sg => (
                     <div key={sg.b.key+"-"+wi} style={{gridColumn:`${sg.c0+1} / ${sg.c1+2}`,gridRow:sg.lane+1,height:LANE-3,
@@ -422,16 +452,16 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
             onClick={()=>setSelectedDay(null)}>
             <div onClick={e=>e.stopPropagation()} style={{background:C.bg,borderRadius:"20px 20px 0 0",width:"100%",maxWidth:480,padding:20,paddingBottom:32,maxHeight:"70vh",overflowY:"auto"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
-                <div style={{fontWeight:800,fontSize:16}}>{fmt(selectedDay)}</div>
+                <div style={{fontWeight:700,fontSize:16}}>{fmt(selectedDay)}</div>
                 <button onClick={()=>setSelectedDay(null)} style={{...btn(C.card,C.sub),borderRadius:"50%",width:28,height:28,padding:0,fontSize:16}}>×</button>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:8}}>
                 {sAtt && <div style={{background:"#efefef",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.green}`}}>
-                  <div style={{fontWeight:700,fontSize:14,color:C.green}}>✅ 내 출근</div>
+                  <div style={{fontWeight:700,fontSize:14,color:C.green}}>내 출근</div>
                   <div style={{fontSize:12,color:C.sub}}>{sAtt.clockIn} → {sAtt.clockOut||"근무중"}</div>
                 </div>}
                 {sHoliday && <div style={{background:"#f0f0f0",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${C.red}`}}>
-                  <div style={{fontWeight:700,fontSize:14,color:C.red}}>🗓 {sHoliday}</div>
+                  <div style={{fontWeight:700,fontSize:14,color:C.red}}>{sHoliday}</div>
                   <div style={{fontSize:12,color:C.sub}}>공휴일</div>
                 </div>}
                 {sEvents.map(e => <div key={e.id} style={{background:C.card,borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${e.color}`}}>
@@ -443,12 +473,12 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
                   <div style={{fontSize:12,color:C.sub}}>{l.leaveType==="반차"?"0.5일":diffDays(l.startDate,l.endDate)+"일"}</div>
                 </div>)}
                 {sPersonal.map(pe => <div key={pe.id} style={{background:"#ececec",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #555555"}}>
-                  <div style={{fontWeight:700,fontSize:14,color:"#555555"}}>📌 {pe.title}{pe.empName?` (${pe.empName})`:""}</div>
+                  <div style={{fontWeight:700,fontSize:14,color:"#555555"}}>{pe.title}{pe.empName?` (${pe.empName})`:""}</div>
                   <div style={{fontSize:12,color:C.sub}}>개인일정</div>
                 </div>)}
                 {sBdays.map((emp,idx) => <div key={"sbd"+idx} style={{background:"#f0f0f0",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #333333"}}>
-                  <div style={{fontWeight:700,fontSize:14,color:"#333333"}}>🎂 {emp.name} 생일</div>
-                  <div style={{fontSize:12,color:C.sub}}>생일 축하해요 🎉</div>
+                  <div style={{fontWeight:700,fontSize:14,color:"#333333"}}>{emp.name} 생일</div>
+                  <div style={{fontSize:12,color:C.sub}}>생일 축하해요 </div>
                 </div>)}
                 {!sAtt && !sHoliday && sLeaves.length===0 && sEvents.length===0 && sPersonal.length===0 && sBdays.length===0 &&
                   <div style={{textAlign:"center",color:C.sub,fontSize:13,padding:16}}>일정이 없어요</div>}
@@ -470,18 +500,18 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDe
     await dbUpsert("company_events", ev);
     setCompanyEvents(prev => [...prev, ev]);
     setForm({ title:"", type:"팝업", startDate:todayStr(), endDate:todayStr(), color:EVENT_COLORS[0] });
-    showToast("📌 일정이 추가됐어요!");
+    showToast("일정이 추가됐어요!");
   };
   const deleteEvent = async (id) => {
     await dbDelete("company_events", id);
     setCompanyEvents(prev => prev.filter(e => e.id !== id));
-    showToast("🗑 일정이 삭제됐어요.");
+    showToast("일정이 삭제됐어요.");
   };
   const inp = (extra={}) => ({display:"block",width:"100%",padding:"11px 14px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,boxSizing:"border-box",outline:"none",...extra});
   return (
     <div>
-      <div style={{background:C.card,borderRadius:16,padding:20,marginBottom:16,boxShadow:"0 1px 8px #0001"}}>
-        <div style={{fontSize:15,fontWeight:800,marginBottom:16}}>📌 일정 추가</div>
+      <div style={{background:C.card,borderRadius:12,padding:20,marginBottom:16,boxShadow:"0 0 0 1px #ececec"}}>
+        <div style={{fontSize:15,fontWeight:700,marginBottom:16}}>일정 추가</div>
         <label style={{fontSize:13,color:C.sub,fontWeight:700}}>일정 이름</label>
         <input value={form.title} onChange={e => setForm(f=>({...f,title:e.target.value}))} placeholder="예: 봄 할인행사"
           style={{...inp(),marginTop:6,marginBottom:14}} />
@@ -491,7 +521,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDe
             style={{padding:"6px 14px",borderRadius:20,border:"none",cursor:"pointer",fontSize:13,
               background:form.type===t?C.primary:C.bg,color:form.type===t?"#fff":C.sub,fontWeight:form.type===t?700:400}}>{t}</button>)}
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12,marginBottom:14}}>
           <div><label style={{fontSize:13,color:C.sub,fontWeight:700}}>시작일</label>
             <input type="date" value={form.startDate} onChange={e => setForm(f=>({...f,startDate:e.target.value}))} style={{...inp(),marginTop:6,padding:"10px 12px",fontSize:13}} /></div>
           <div><label style={{fontSize:13,color:C.sub,fontWeight:700}}>종료일</label>
@@ -501,11 +531,11 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDe
       </div>
       <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>등록된 일정</div>
       {companyEvents.length === 0
-        ? <div style={{background:C.card,borderRadius:14,padding:32,textAlign:"center",color:C.sub}}>등록된 일정이 없어요</div>
+        ? <div style={{background:C.card,borderRadius:12,padding:32,textAlign:"center",color:C.sub}}>등록된 일정이 없어요</div>
         : <div style={{display:"flex",flexDirection:"column",gap:8}}>
             {[...companyEvents].sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(e => (
               <div key={e.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",borderLeft:`4px solid ${e.color}`,
-                display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001"}}>
+                display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec"}}>
                 <div>
                   <div style={{fontWeight:700,fontSize:14}}>{e.title}</div>
                   <div style={{fontSize:12,color:C.sub,marginTop:2}}>{e.type} · {fmt(e.startDate)}{e.startDate!==e.endDate?` ~ ${fmt(e.endDate)}`:""}</div>
@@ -545,26 +575,26 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
     const rec = { id:Date.now(), empId:user.id, date:todayStr(), clockIn:nowTime(), clockOut:null };
     await dbUpsert("attendance", rec);
     setAttendance(prev => [...prev, rec]);
-    showToast("✅ 출근 완료!");
+    showToast("출근 완료!");
   };
   const cancelClockIn = async () => {
     if (!todayRec || todayRec.clockOut) return;
     await dbDelete("attendance", todayRec.id);
     setAttendance(prev => prev.filter(a => a.id !== todayRec.id));
-    showToast("↩️ 출근 취소됐어요.");
+    showToast("출근 취소됐어요.");
   };
   const clockOut = async () => {
     if (!todayRec?.clockIn||todayRec?.clockOut) return;
     const t = nowTime();
     await dbUpdate("attendance", todayRec.id, { clock_out: t });
     setAttendance(prev => prev.map(a => a.id===todayRec.id ? {...a, clockOut:t} : a));
-    showToast("👋 퇴근 완료!");
+    showToast("퇴근 완료!");
   };
   const cancelClockOut = async () => {
     if (!todayRec?.clockOut) return;
     await dbUpdate("attendance", todayRec.id, { clock_out: null });
     setAttendance(prev => prev.map(a => a.id===todayRec.id ? {...a, clockOut:null} : a));
-    showToast("↩️ 퇴근 취소됐어요.");
+    showToast("퇴근 취소됐어요.");
   };
   const applyLeave = async () => {
     let days;
@@ -575,24 +605,24 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
       if (leaveForm.startHalf) days -= 0.5;
       if (leaveForm.endHalf) days -= 0.5;
     }
-    if (days <= 0) { showToast("❌ 선택한 기간에 영업일이 없어요!"); return; }
-    if (!user.unlimited && days > remainLeave) { showToast("❌ 남은 휴가가 부족해요!"); return; }
+    if (days <= 0) { showToast("선택한 기간에 영업일이 없어요!"); return; }
+    if (!user.unlimited && days > remainLeave) { showToast("남은 휴가가 부족해요!"); return; }
     const rec = { id:Date.now(), empId:user.id, empName:user.name, ...leaveForm, status:"pending", appliedAt:todayStr() };
     await dbUpsert("leaves", rec);
     setLeaves(prev => [...prev, rec]);
     setLeaveForm({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, startHalfType:"오전", endHalf:false, endHalfType:"오후" });
-    showToast("📋 휴가 신청 완료! 승인 대기 중이에요."); setTab("leave");
+    showToast("휴가 신청 완료! 승인 대기 중이에요."); setTab("leave");
     sendPushNotification("admin", "📋 휴가 신청 들어왔어요!", `${user.name}님이 ${leaveForm.leaveType} 신청했어요.`, "leave-apply");
   };
   const cancelLeave = async (id) => {
     await dbDelete("leaves", id);
     setLeaves(prev => prev.filter(l => l.id!==id));
-    showToast("🗑 신청이 취소됐어요.");
+    showToast("신청이 취소됐어요.");
   };
   const requestCancelLeave = async (id) => {
     await dbUpdate("leaves", id, { status: "cancel_requested" });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status:"cancel_requested"} : l));
-    showToast("↩️ 취소 신청했어요. 관리자 승인 후 처리돼요.");
+    showToast("취소 신청했어요. 관리자 승인 후 처리돼요.");
     sendPushNotification("admin", "↩️ 휴가 취소 신청 들어왔어요!", `${user.name}님이 휴가 취소를 요청했어요.`, "leave-cancel-req");
   };
 
@@ -604,58 +634,53 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
 
   const unreadNotices = notices.filter(n => n.target==="all" || String(n.target)===String(user.id));
   const mySupplies = supplies.filter(s => s.empId===user.id).sort((a,b)=>b.id-a.id);
-  const TABS = [{k:"home",label:"🏠 홈"},{k:"apply",label:"✉️ 휴가신청"},{k:"leave",label:"📋 내 휴가"},{k:"calendar",label:"📅 팀 캘린더"},{k:"notice",label:"📢 공지"},{k:"supply",label:"📦 물품요청"}];
+  const TABS = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가신청",icon:"apply"},{k:"leave",label:"내 휴가",icon:"list"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품",icon:"box"}];
 
   return (
     <div style={{minHeight:"100vh",background:C.bg}}>
       <Toast msg={toast} />
-      <div style={{background:C.primary,padding:"20px 20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <div style={{background:"#111111",color:"#fff",padding:"16px 20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",maxWidth:500,margin:"0 auto"}}>
           <div>
-            <div style={{fontSize:12,opacity:0.8}}>안녕하세요 👋</div>
-            <div style={{fontSize:20,fontWeight:800}}>{user.name}님</div>
+            <div style={{fontSize:11,letterSpacing:"0.1em",opacity:0.5,fontWeight:600}}>DYNA TEAM</div>
+            <div style={{fontSize:19,fontWeight:700,marginTop:3}}>{user.name}</div>
           </div>
-          <button onClick={onLogout} style={{...btn("rgba(255,255,255,0.2)","#fff"),fontSize:12,padding:"6px 14px"}}>로그아웃</button>
+          <button onClick={onLogout} style={{background:"none",border:"1px solid rgba(255,255,255,0.35)",color:"#fff",borderRadius:8,padding:"6px 12px",fontSize:12,fontWeight:600,cursor:"pointer"}}>로그아웃</button>
         </div>
       </div>
-      <div style={{background:C.card,borderBottom:`1px solid ${C.border}`,display:"flex",overflowX:"auto"}}>
-        {TABS.map(t => <button key={t.k} onClick={()=>setTab(t.k)}
-          style={{flex:1,padding:"12px 8px",border:"none",background:"none",cursor:"pointer",fontSize:12,fontWeight:700,whiteSpace:"nowrap",
-            color:tab===t.k?C.primary:C.sub,borderBottom:tab===t.k?`2px solid ${C.primary}`:"2px solid transparent"}}>{t.label}</button>)}
-      </div>
-      <div style={{padding:16,maxWidth:500,margin:"0 auto"}}>
+      <div style={{padding:16,paddingBottom:"calc(92px + env(safe-area-inset-bottom))",maxWidth:500,margin:"0 auto"}}>
         {tab==="home" && (
           <div>
-            <div style={{background:C.card,borderRadius:16,padding:16,marginBottom:14,boxShadow:"0 1px 8px #0001"}}>
+            <div style={{background:C.card,borderRadius:12,padding:16,marginBottom:14,boxShadow:"0 0 0 1px #ececec"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:12}}>
-                <div style={{fontSize:14,fontWeight:800}}>오늘 출퇴근</div>
+                <div style={{fontSize:14,fontWeight:700}}>오늘 출퇴근</div>
                 <div style={{fontSize:12,color:C.sub}}>{new Date().toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})}</div>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10}}>
                 <div>
                   <div style={{background:C.greenLight,borderRadius:12,padding:"10px 12px",marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                     <span style={{fontSize:11,color:C.green,fontWeight:700}}>출근</span>
-                    <span style={{fontSize:18,fontWeight:800,color:C.text}}>{todayRec?.clockIn||"--:--"}</span>
+                    <span style={{fontSize:18,fontWeight:700,color:C.text}}>{todayRec?.clockIn||"--:--"}</span>
                   </div>
                   <button onClick={clockIn} disabled={!!todayRec?.clockIn}
-                    style={{...btn(todayRec?.clockIn?"#e9ecef":C.green,todayRec?.clockIn?C.sub:"#fff"),padding:"12px",width:"100%"}}>
-                    {todayRec?.clockIn?"출근 완료 ✅":"출근하기 ✅"}</button>
+                    style={{...btn(todayRec?.clockIn?"#ececec":C.green,todayRec?.clockIn?C.sub:"#fff"),padding:"12px",width:"100%"}}>
+                    {todayRec?.clockIn?"출근 완료":"출근하기"}</button>
                   {todayRec?.clockIn && !todayRec?.clockOut && (
                     <button onClick={cancelClockIn}
-                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>출근 취소 ↩️</button>
+                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>출근 취소 </button>
                   )}
                 </div>
                 <div>
                   <div style={{background:C.primaryLight,borderRadius:12,padding:"10px 12px",marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                     <span style={{fontSize:11,color:C.primary,fontWeight:700}}>퇴근</span>
-                    <span style={{fontSize:18,fontWeight:800,color:C.text}}>{todayRec?.clockOut||"--:--"}</span>
+                    <span style={{fontSize:18,fontWeight:700,color:C.text}}>{todayRec?.clockOut||"--:--"}</span>
                   </div>
                   <button onClick={clockOut} disabled={!todayRec?.clockIn||!!todayRec?.clockOut}
-                    style={{...btn((!todayRec?.clockIn||todayRec?.clockOut)?"#e9ecef":C.accent,(!todayRec?.clockIn||todayRec?.clockOut)?C.sub:"#fff"),padding:"12px",width:"100%"}}>
-                    {todayRec?.clockOut?"퇴근 완료 👋":"퇴근하기 👋"}</button>
+                    style={{...btn((!todayRec?.clockIn||todayRec?.clockOut)?"#ececec":C.accent,(!todayRec?.clockIn||todayRec?.clockOut)?C.sub:"#fff"),padding:"12px",width:"100%"}}>
+                    {todayRec?.clockOut?"퇴근 완료":"퇴근하기"}</button>
                   {todayRec?.clockOut && (
                     <button onClick={cancelClockOut}
-                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>퇴근 취소 ↩️</button>
+                      style={{...btn(C.redLight,C.red),padding:"6px",fontSize:12,width:"100%",marginTop:6}}>퇴근 취소 </button>
                   )}
                 </div>
               </div>
@@ -671,14 +696,14 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
               }
               const myCount = new Set(monthRecs.filter(r=>r.clockIn).map(r=>r.date)).size;
               return (
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                  <div style={{background:C.card,borderRadius:14,padding:"14px 16px",boxShadow:"0 1px 8px #0001"}}>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10}}>
+                  <div style={{background:C.card,borderRadius:12,padding:"14px 16px",boxShadow:"0 0 0 1px #ececec"}}>
                     <div style={{fontSize:11,color:C.sub}}>이번달 출근</div>
-                    <div style={{fontSize:20,fontWeight:800,color:C.primary}}>{myCount}일 <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 영업일 {workDaysUpTo}일</span></div>
+                    <div style={{fontSize:20,fontWeight:700,color:C.primary}}>{myCount}일 <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 영업일 {workDaysUpTo}일</span></div>
                   </div>
-                  <div style={{background:C.card,borderRadius:14,padding:"14px 16px",boxShadow:"0 1px 8px #0001"}}>
+                  <div style={{background:C.card,borderRadius:12,padding:"14px 16px",boxShadow:"0 0 0 1px #ececec"}}>
                     <div style={{fontSize:11,color:C.sub}}>잔여 휴가</div>
-                    <div style={{fontSize:20,fontWeight:800,color:C.green}}>{user.unlimited?"∞":remainLeave+"일"} <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 사용 {usedLeave}일</span></div>
+                    <div style={{fontSize:20,fontWeight:700,color:C.green}}>{user.unlimited?"∞":remainLeave+"일"} <span style={{fontSize:12,color:C.sub,fontWeight:500}}>/ 사용 {usedLeave}일</span></div>
                   </div>
                 </div>
               );
@@ -686,8 +711,8 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
           </div>
         )}
         {tab==="apply" && (
-          <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 8px #0001"}}>
-            <div style={{fontSize:16,fontWeight:800,marginBottom:4}}>휴가 신청</div>
+          <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #ececec"}}>
+            <div style={{fontSize:16,fontWeight:700,marginBottom:4}}>휴가 신청</div>
             <div style={{fontSize:13,color:C.sub,marginBottom:16}}>잔여 휴가: <strong style={{color:C.green}}>{user.unlimited?"무제한 ∞":remainLeave+"일"}</strong></div>
 
             <label style={{fontSize:13,color:C.sub,fontWeight:700}}>휴가 종류</label>
@@ -697,7 +722,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                   style={{flex:1,padding:"12px",border:"none",borderRadius:10,cursor:"pointer",fontWeight:700,fontSize:14,
                     background:leaveForm.leaveType===t?C.primary:C.bg,
                     color:leaveForm.leaveType===t?"#fff":C.sub}}>
-                  {t==="연차"?"📅 연차":"🌗 반차"}
+                  {t==="연차"?"연차":"반차"}
                 </button>
               ))}
             </div>
@@ -711,7 +736,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                       style={{flex:1,padding:"11px",border:`2px solid ${leaveForm.halfType===t?C.primary:C.border}`,borderRadius:10,cursor:"pointer",fontWeight:700,fontSize:14,
                         background:leaveForm.halfType===t?C.primaryLight:C.card,
                         color:leaveForm.halfType===t?C.primary:C.sub}}>
-                      {t==="오전"?"🌅 오전반차":"🌇 오후반차"}
+                      {t==="오전"?"오전반차":"오후반차"}
                     </button>
                   ))}
                 </div>
@@ -722,7 +747,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
               </div>
             ) : (
               <div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:8}}>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12,marginBottom:8}}>
                   <div>
                     <label style={{fontSize:13,color:C.sub,fontWeight:700}}>시작일</label>
                     <input type="date" value={leaveForm.startDate}
@@ -737,7 +762,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                   </div>
                 </div>
                 <div style={{background:C.bg,borderRadius:10,padding:"10px 14px",marginBottom:12,fontSize:13}}>
-                  <div style={{fontWeight:700,color:C.text,marginBottom:6}}>🌗 시작/종료일 반차 옵션</div>
+                  <div style={{fontWeight:700,color:C.text,marginBottom:6}}>시작/종료일 반차 옵션</div>
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                     <input type="checkbox" id="startHalf" checked={leaveForm.startHalf}
                       onChange={e => setLeaveForm(f=>({...f,startHalf:e.target.checked}))}
@@ -774,12 +799,12 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
         )}
         {tab==="leave" && (
           <div>
-            <div style={{fontSize:16,fontWeight:800,marginBottom:16}}>내 휴가 내역</div>
+            <div style={{fontSize:16,fontWeight:700,marginBottom:16}}>내 휴가 내역</div>
             {myLeaves.length===0
-              ? <div style={{background:C.card,borderRadius:16,padding:40,textAlign:"center",color:C.sub}}>신청한 휴가가 없어요</div>
+              ? <div style={{background:C.card,borderRadius:12,padding:40,textAlign:"center",color:C.sub}}>신청한 휴가가 없어요</div>
               : <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   {myLeaves.map(l => (
-                    <div key={l.id} style={{background:C.card,borderRadius:16,padding:18,boxShadow:"0 1px 8px #0001"}}>
+                    <div key={l.id} style={{background:C.card,borderRadius:12,padding:18,boxShadow:"0 0 0 1px #ececec"}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
                         <div style={{fontWeight:700,fontSize:15}}>
                           {l.leaveType==="반차" ? fmt(l.startDate) : `${fmt(l.startDate)} ~ ${fmt(l.endDate)}`}
@@ -795,7 +820,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                         style={{...btn(C.redLight,C.red),marginTop:10,fontSize:12,padding:"6px 14px"}}>취소하기</button>}
                       {l.status==="approved" && <button onClick={()=>requestCancelLeave(l.id)}
                         style={{...btn("#f0f0f0","#444444"),marginTop:10,fontSize:12,padding:"6px 14px",border:"1px solid #444444"}}>취소 신청</button>}
-                      {l.status==="cancel_requested" && <span style={{fontSize:12,color:"#444444",marginTop:10,display:"block"}}>⏳ 취소 승인 대기중</span>}
+                      {l.status==="cancel_requested" && <span style={{fontSize:12,color:"#444444",marginTop:10,display:"block"}}>취소 승인 대기중</span>}
                     </div>
                   ))}
                 </div>}
@@ -805,18 +830,18 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
           <div>
             <PersonalEventForm user={user} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} />
             <CalendarView leaves={leaves} companyEvents={companyEvents} personalEvents={personalEvents.filter(e=>e.empId===user.id)} employees={employees} />
-            <div style={{fontSize:14,fontWeight:800,margin:"24px 0 12px"}}>📌 회사 일정 (모두에게 보여요)</div>
+            <div style={{fontSize:14,fontWeight:700,margin:"24px 0 12px"}}>회사 일정 (모두에게 보여요)</div>
             <CompanyEventManager companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} showToast={showToast} canDelete={false} />
           </div>
         )}
         {tab==="notice" && (
           <div>
             {unreadNotices.length === 0
-              ? <div style={{textAlign:"center",color:C.sub,padding:"40px 0"}}>공지가 없어요 📢</div>
+              ? <div style={{textAlign:"center",color:C.sub,padding:"40px 0"}}>공지가 없어요 </div>
               : <div style={{display:"flex",flexDirection:"column",gap:12}}>
                   {[...unreadNotices].sort((a,b)=>b.id-a.id).map(n=>(
-                    <div key={n.id} style={{background:C.card,borderRadius:14,padding:"18px 20px",boxShadow:"0 1px 8px #0001",borderLeft:`4px solid ${C.primary}`}}>
-                      <div style={{fontWeight:800,fontSize:16,marginBottom:6}}>📢 {n.title}</div>
+                    <div key={n.id} style={{background:C.card,borderRadius:12,padding:"18px 20px",boxShadow:"0 0 0 1px #ececec",borderLeft:`4px solid ${C.primary}`}}>
+                      <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>{n.title}</div>
                       {n.body && <div style={{fontSize:14,color:C.text,lineHeight:1.6,marginBottom:8}}>{n.body}</div>}
                       <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.author}</div>
                     </div>
@@ -830,6 +855,18 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
           </div>
         )}
       </div>
+      <div style={{position:"fixed",left:0,right:0,bottom:0,background:"#fff",borderTop:`1px solid ${C.border}`,zIndex:50,paddingBottom:"env(safe-area-inset-bottom)"}}>
+        <div style={{display:"flex",maxWidth:500,margin:"0 auto"}}>
+          {TABS.map(t => (
+            <button key={t.k} onClick={()=>{setTab(t.k);window.scrollTo(0,0);}}
+              style={{flex:1,border:"none",background:"none",cursor:"pointer",padding:"10px 0 9px",display:"flex",flexDirection:"column",alignItems:"center",gap:4,
+                color:tab===t.k?"#111":"#a3a3a3"}}>
+              <Icon name={t.icon} size={22} />
+              <span style={{fontSize:10,fontWeight:tab===t.k?700:500}}>{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -839,23 +876,23 @@ function EmpSupplyForm({ user, supplies, setSupplies, showToast }) {
   const [showForm, setShowForm] = useState(false);
 
   const submit = async () => {
-    if (!form.item.trim()) { showToast("❌ 물품명을 입력해주세요"); return; }
+    if (!form.item.trim()) { showToast("물품명을 입력해주세요"); return; }
     const rec = { id:Date.now(), empId:user.id, empName:user.name, item:form.item.trim(), qty:form.qty.trim(), note:form.note.trim(), status:"pending", createdAt:todayStr() };
     await dbUpsert("supply_requests", rec);
     setSupplies(prev=>[rec,...prev]);
     sendPushNotification("admin", "📦 물품 요청이 들어왔어요!", `${user.name}님: ${rec.item}${rec.qty?" ("+rec.qty+")":""}`, "supply-req");
-    showToast("✅ 요청이 전송됐어요!");
+    showToast("요청이 전송됐어요!");
     setForm({ item:"", qty:"", note:"" }); setShowForm(false);
   };
 
   return (
     <div>
       <button onClick={()=>setShowForm(v=>!v)} style={{...btn(C.primary),width:"100%",marginBottom:16,padding:"13px",fontSize:15}}>
-        {showForm ? "✕ 닫기" : "➕ 물품 요청하기"}
+        {showForm ? "✕ 닫기" : "물품 요청하기"}
       </button>
       {showForm && (
-        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 8px #0001",marginBottom:16}}>
-          <div style={{fontSize:15,fontWeight:800,marginBottom:14}}>📦 물품 요청</div>
+        <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #ececec",marginBottom:16}}>
+          <div style={{fontSize:15,fontWeight:700,marginBottom:14}}>물품 요청</div>
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>물품명 *</label>
           <input value={form.item} onChange={e=>setForm(f=>({...f,item:e.target.value}))} placeholder="예: A4용지, 택배박스, 볼펜..."
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:12}} />
@@ -865,7 +902,7 @@ function EmpSupplyForm({ user, supplies, setSupplies, showToast }) {
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>메모 (선택)</label>
           <input value={form.note} onChange={e=>setForm(f=>({...f,note:e.target.value}))} placeholder="추가 설명..."
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:14}} />
-          <button onClick={submit} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>📨 요청 보내기</button>
+          <button onClick={submit} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>요청 보내기</button>
         </div>
       )}
       <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>내 요청 내역</div>
@@ -875,12 +912,12 @@ function EmpSupplyForm({ user, supplies, setSupplies, showToast }) {
             {supplies.map(s=>{
               const done = s.status==="done";
               return (
-                <div key={s.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001",opacity:done?0.65:1}}>
+                <div key={s.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec",opacity:done?0.65:1}}>
                   <div>
-                    <div style={{fontWeight:700,fontSize:14}}>📦 {s.item} {s.qty&&<span style={{fontWeight:400,fontSize:13,color:C.sub}}>({s.qty})</span>}</div>
+                    <div style={{fontWeight:700,fontSize:14}}>{s.item} {s.qty&&<span style={{fontWeight:400,fontSize:13,color:C.sub}}>({s.qty})</span>}</div>
                     <div style={{fontSize:11,color:C.sub,marginTop:2}}>{s.createdAt}</div>
                   </div>
-                  <span style={{fontSize:12,fontWeight:700,color:done?C.green:C.accent,background:done?C.greenLight:C.yellowLight,padding:"4px 10px",borderRadius:20}}>{done?"✅ 완료":"⏳ 대기"}</span>
+                  <span style={{fontSize:12,fontWeight:700,color:done?C.green:C.accent,background:done?C.greenLight:C.yellowLight,padding:"4px 10px",borderRadius:20}}>{done?"완료":"대기"}</span>
                 </div>
               );
             })}
@@ -909,11 +946,11 @@ function PersonalEventForm({ user, personalEvents, setPersonalEvents }) {
   return (
     <div style={{marginBottom:16}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-        <div style={{fontSize:14,fontWeight:700}}>📝 내 일정</div>
+        <div style={{fontSize:14,fontWeight:700}}>내 일정</div>
         <button onClick={()=>setOpen(v=>!v)} style={{...btn(C.primary),fontSize:12,padding:"6px 14px"}}>{open?"닫기":"+ 일정 추가"}</button>
       </div>
       {open && (
-        <div style={{background:C.card,borderRadius:14,padding:16,marginBottom:12,boxShadow:"0 1px 8px #0001"}}>
+        <div style={{background:C.card,borderRadius:12,padding:16,marginBottom:12,boxShadow:"0 0 0 1px #ececec"}}>
           <input style={inp({marginBottom:8})} placeholder="일정 이름 (예: 반반차, 외부미팅, 행사)" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} />
           <div style={{display:"flex",gap:8,marginBottom:12}}>
             <div style={{flex:1}}>
@@ -931,7 +968,7 @@ function PersonalEventForm({ user, personalEvents, setPersonalEvents }) {
       {myEvents.length>0 && (
         <div style={{display:"flex",flexDirection:"column",gap:6}}>
           {myEvents.map(e=>(
-            <div key={e.id} style={{background:C.card,borderRadius:10,padding:"10px 14px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 4px #0001"}}>
+            <div key={e.id} style={{background:C.card,borderRadius:10,padding:"10px 14px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec"}}>
               <div>
                 <div style={{fontWeight:600,fontSize:13}}>{e.title}</div>
                 <div style={{fontSize:11,color:C.sub}}>{fmt(e.date)}{e.date!==e.endDate?` ~ ${fmt(e.endDate)}`:""}</div>
@@ -960,34 +997,34 @@ function AdminMyLeaveTab({ leaves, setLeaves, showToast }) {
       if (leaveForm.startHalf) days -= 0.5;
       if (leaveForm.endHalf) days -= 0.5;
     }
-    if (days <= 0) { showToast("❌ 선택한 기간에 영업일이 없어요!"); return; }
+    if (days <= 0) { showToast("선택한 기간에 영업일이 없어요!"); return; }
     const rec = { id:Date.now(), empId:admin.id, empName:admin.name, ...leaveForm, status:"approved", appliedAt:todayStr() };
     await dbUpsert("leaves", rec);
     setLeaves(prev => [...prev, rec]);
     setLeaveForm({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, endHalf:false });
-    showToast("✅ 휴무 등록됐어요!"); setShowForm(false);
+    showToast("휴무 등록됐어요!"); setShowForm(false);
   };
   const deleteLeave = async (id) => {
     await dbDelete("leaves", id);
     setLeaves(prev => prev.filter(l => l.id !== id));
-    showToast("🗑️ 삭제됐어요.");
+    showToast("삭제됐어요.");
   };
 
   return (
     <div>
       <button onClick={()=>setShowForm(v=>!v)} style={{...btn(C.primary),width:"100%",marginBottom:16,padding:"13px",fontSize:15}}>
-        {showForm ? "✕ 닫기" : "➕ 휴무 등록"}
+        {showForm ? "✕ 닫기" : "휴무 등록"}
       </button>
       {showForm && (
-        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 8px #0001",marginBottom:16}}>
-          <div style={{fontSize:15,fontWeight:800,marginBottom:14}}>🌿 내 휴무 등록</div>
+        <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #ececec",marginBottom:16}}>
+          <div style={{fontSize:15,fontWeight:700,marginBottom:14}}>내 휴무 등록</div>
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>휴가 종류</label>
           <div style={{display:"flex",gap:8,marginTop:6,marginBottom:14}}>
             {["연차","반차"].map(t => (
               <button key={t} onClick={() => setLeaveForm(f=>({...f,leaveType:t,startHalf:false,endHalf:false}))}
                 style={{flex:1,padding:"11px",border:"none",borderRadius:10,cursor:"pointer",fontWeight:700,fontSize:14,
                   background:leaveForm.leaveType===t?C.primary:C.bg,color:leaveForm.leaveType===t?"#fff":C.sub}}>
-                {t==="연차"?"📅 연차":"🌗 반차"}
+                {t==="연차"?"연차":"반차"}
               </button>
             ))}
           </div>
@@ -999,7 +1036,7 @@ function AdminMyLeaveTab({ leaves, setLeaves, showToast }) {
                   <button key={t} onClick={() => setLeaveForm(f=>({...f,halfType:t}))}
                     style={{flex:1,padding:"11px",border:`2px solid ${leaveForm.halfType===t?C.primary:C.border}`,borderRadius:10,cursor:"pointer",fontWeight:700,
                       background:leaveForm.halfType===t?C.primaryLight:C.card,color:leaveForm.halfType===t?C.primary:C.sub}}>
-                    {t==="오전"?"🌅 오전반차":"🌇 오후반차"}
+                    {t==="오전"?"오전반차":"오후반차"}
                   </button>
                 ))}
               </div>
@@ -1008,7 +1045,7 @@ function AdminMyLeaveTab({ leaves, setLeaves, showToast }) {
                 style={{display:"block",width:"100%",marginBottom:14,padding:"12px 14px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:15,boxSizing:"border-box"}} />
             </div>
           ) : (
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12,marginBottom:14}}>
               <div>
                 <label style={{fontSize:13,color:C.sub,fontWeight:700}}>시작일</label>
                 <input type="date" value={leaveForm.startDate}
@@ -1026,13 +1063,13 @@ function AdminMyLeaveTab({ leaves, setLeaves, showToast }) {
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>사유 (선택)</label>
           <textarea value={leaveForm.reason} onChange={e => setLeaveForm(f=>({...f,reason:e.target.value}))} placeholder="사유를 입력하세요"
             style={{display:"block",width:"100%",marginTop:6,marginBottom:14,padding:"12px 14px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,boxSizing:"border-box",resize:"none",height:60,fontFamily:"inherit"}} />
-          <button onClick={applyLeave} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>✅ 등록하기</button>
+          <button onClick={applyLeave} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>등록하기</button>
         </div>
       )}
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
         {myLeaves.length===0 && <div style={{textAlign:"center",color:C.sub,padding:40}}>등록된 휴무가 없어요</div>}
         {myLeaves.map(l => (
-          <div key={l.id} style={{background:C.card,borderRadius:14,padding:16,boxShadow:"0 1px 6px #0001",borderLeft:`4px solid ${C.green}`}}>
+          <div key={l.id} style={{background:C.card,borderRadius:12,padding:16,boxShadow:"0 0 0 1px #ececec",borderLeft:`4px solid ${C.green}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
                 <div style={{fontWeight:700,fontSize:14,marginBottom:3}}>
@@ -1079,13 +1116,13 @@ function AdminAttendTab({ employees, attendance, tStr }) {
             {employees.map(emp => {
               const rec = attendance.find(a => a.empId===emp.id && a.date===tStr);
               return (
-                <div key={emp.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001"}}>
+                <div key={emp.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec"}}>
                   <div style={{fontWeight:600,fontSize:14}}>{emp.name}</div>
                   <div style={{textAlign:"right"}}>
                     {rec ? (
                       <div>
                         <div style={{fontSize:13}}><span style={{color:C.green}}>▶ {rec.clockIn}</span>{rec.clockOut && <span style={{color:C.sub}}> → {rec.clockOut}</span>}</div>
-                        <div style={{fontSize:11,color:C.sub}}>{rec.clockOut?"퇴근 완료":"근무 중 🟢"}</div>
+                        <div style={{fontSize:11,color:C.sub}}>{rec.clockOut?"퇴근 완료":"근무 중"}</div>
                       </div>
                     ) : <span style={{fontSize:12,color:C.sub}}>미출근</span>}
                   </div>
@@ -1096,14 +1133,14 @@ function AdminAttendTab({ employees, attendance, tStr }) {
         </div>
       )}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-        <div style={{fontSize:14,fontWeight:700}}>📊 월별 출근일수</div>
+        <div style={{fontSize:14,fontWeight:700}}>월별 출근일수</div>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
           <button onClick={prevMonth} style={{...btn(C.card,C.text),padding:"4px 10px",border:`1px solid ${C.border}`,fontSize:13}}>‹</button>
           <span style={{fontSize:13,fontWeight:700,minWidth:70,textAlign:"center"}}>{viewYear}년 {viewMonth+1}월</span>
           <button onClick={nextMonth} style={{...btn(C.card,C.text),padding:"4px 10px",border:`1px solid ${C.border}`,fontSize:13}}>›</button>
         </div>
       </div>
-      <div style={{background:C.card,borderRadius:16,overflow:"hidden",boxShadow:"0 1px 8px #0001"}}>
+      <div style={{background:C.card,borderRadius:12,overflow:"hidden",boxShadow:"0 0 0 1px #ececec"}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr auto auto",background:"#111111",color:"#fff",padding:"10px 16px",fontSize:12,fontWeight:700,gap:8}}>
           <span>이름</span>
           <span style={{textAlign:"center",minWidth:60}}>출근일</span>
@@ -1114,7 +1151,7 @@ function AdminAttendTab({ employees, attendance, tStr }) {
           return (
             <div key={emp.id} style={{display:"grid",gridTemplateColumns:"1fr auto auto",padding:"12px 16px",gap:8,alignItems:"center",borderTop:i>0?`1px solid ${C.border}`:"none",background:i%2===0?"transparent":"#fafafa"}}>
               <span style={{fontWeight:600,fontSize:14}}>{emp.name}</span>
-              <span style={{textAlign:"center",fontSize:16,fontWeight:800,color:C.primary,minWidth:60}}>{empDays}일</span>
+              <span style={{textAlign:"center",fontSize:16,fontWeight:700,color:C.primary,minWidth:60}}>{empDays}일</span>
               <span style={{textAlign:"center",fontSize:13,color:C.sub,minWidth:60}}>/ {workDaysUpTo}일</span>
             </div>
           );
@@ -1132,21 +1169,21 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
   const [showForm, setShowForm] = useState(false);
 
   const send = async () => {
-    if (!form.title.trim()) { showToast("❌ 제목을 입력해주세요"); return; }
+    if (!form.title.trim()) { showToast("제목을 입력해주세요"); return; }
     const rec = { id: Date.now(), title: form.title.trim(), body: form.body.trim(), target: form.target, createdAt: todayStr(), author: "최윤정" };
     await dbUpsert("notices", rec);
     setNotices(prev => [rec, ...prev]);
     const targetName = form.target === "all" ? "전체" : (employees.find(e=>String(e.id)===form.target)?.name || form.target);
     const pushTarget = form.target === "all" ? "all" : `emp:${form.target}`;
     await sendPushNotification(pushTarget, "📢 " + rec.title, rec.body || "새 공지가 등록됐어요. 확인해주세요!", "notice");
-    showToast(`✅ 공지 전송 완료 (${targetName})`);
+    showToast(`공지 전송 완료 (${targetName})`);
     setForm({ title:"", body:"", target:"all" }); setShowForm(false);
   };
 
   const del = async (id) => {
     await dbDelete("notices", id);
     setNotices(prev => prev.filter(n => n.id !== id));
-    showToast("🗑 삭제됐어요.");
+    showToast("삭제됐어요.");
   };
 
   const targetOptions = [
@@ -1157,11 +1194,11 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
   return (
     <div>
       <button onClick={()=>setShowForm(v=>!v)} style={{...btn(C.primary),width:"100%",marginBottom:16,padding:"13px",fontSize:15}}>
-        {showForm ? "✕ 닫기" : "➕ 공지 작성"}
+        {showForm ? "✕ 닫기" : "공지 작성"}
       </button>
       {showForm && (
-        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 8px #0001",marginBottom:16}}>
-          <div style={{fontSize:15,fontWeight:800,marginBottom:14}}>📢 공지 작성</div>
+        <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #ececec",marginBottom:16}}>
+          <div style={{fontSize:15,fontWeight:700,marginBottom:14}}>공지 작성</div>
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>받는 사람</label>
           <select value={form.target} onChange={e=>setForm(f=>({...f,target:e.target.value}))}
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:12,background:C.bg}}>
@@ -1173,7 +1210,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>내용 (선택)</label>
           <textarea value={form.body} onChange={e=>setForm(f=>({...f,body:e.target.value}))} placeholder="공지 내용을 입력하세요" rows={4}
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:14,resize:"vertical"}} />
-          <button onClick={send} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>📢 발송하기</button>
+          <button onClick={send} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>발송하기</button>
         </div>
       )}
       <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>공지 내역</div>
@@ -1181,9 +1218,9 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
         ? <div style={{textAlign:"center",color:C.sub,padding:"30px 0"}}>공지가 없어요</div>
         : <div style={{display:"flex",flexDirection:"column",gap:10}}>
             {notices.map(n => (
-              <div key={n.id} style={{background:C.card,borderRadius:14,padding:"16px 18px",boxShadow:"0 1px 6px #0001"}}>
+              <div key={n.id} style={{background:C.card,borderRadius:12,padding:"16px 18px",boxShadow:"0 0 0 1px #ececec"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
-                  <div style={{fontWeight:800,fontSize:15}}>{n.title}</div>
+                  <div style={{fontWeight:700,fontSize:15}}>{n.title}</div>
                   <button onClick={()=>del(n.id)} style={{...btn("#f3f3f3",C.sub),fontSize:11,padding:"3px 8px",border:`1px solid ${C.border}`}}>삭제</button>
                 </div>
                 {n.body && <div style={{fontSize:13,color:C.text,marginBottom:6,lineHeight:1.5}}>{n.body}</div>}
@@ -1204,31 +1241,31 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
     setSupplies(prev => prev.map(s => s.id===id ? {...s,status:"done",doneAt:todayStr()} : s));
     const req = supplies.find(s=>s.id===id);
     if (req) sendPushNotification(`emp:${req.empId}`, "✅ 물품 요청 처리됐어요!", `${req.item} 처리 완료됐어요 📦`, "supply-done");
-    showToast("✅ 처리 완료!");
+    showToast("처리 완료!");
   };
 
   const del = async (id) => {
     await dbDelete("supply_requests", id);
     setSupplies(prev => prev.filter(s => s.id !== id));
-    showToast("🗑 삭제됐어요.");
+    showToast("삭제됐어요.");
   };
 
   return (
     <div>
       {pending.length > 0 && (
         <div style={{marginBottom:20}}>
-          <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.accent}}>⏳ 처리 대기 ({pending.length}건)</div>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.accent}}>처리 대기 ({pending.length}건)</div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
             {pending.map(s => (
-              <div key={s.id} style={{background:C.card,borderRadius:14,padding:"16px 18px",boxShadow:"0 1px 8px #0001",borderLeft:`4px solid ${C.yellow}`}}>
+              <div key={s.id} style={{background:C.card,borderRadius:12,padding:"16px 18px",boxShadow:"0 0 0 1px #ececec",borderLeft:`4px solid ${C.yellow}`}}>
                 <div style={{fontWeight:700,fontSize:15,marginBottom:2}}>{s.empName}</div>
-                <div style={{fontSize:16,fontWeight:800,color:C.text,marginBottom:4}}>📦 {s.item}</div>
+                <div style={{fontSize:16,fontWeight:700,color:C.text,marginBottom:4}}>{s.item}</div>
                 {s.qty && <div style={{fontSize:13,color:C.sub,marginBottom:4}}>수량: {s.qty}</div>}
                 {s.note && <div style={{fontSize:13,color:C.sub,marginBottom:8}}>메모: {s.note}</div>}
                 <div style={{fontSize:11,color:C.sub,marginBottom:10}}>{s.createdAt}</div>
                 <div style={{display:"flex",gap:8}}>
-                  <button onClick={()=>markDone(s.id)} style={{...btn(C.green),flex:1}}>✅ 처리완료</button>
-                  <button onClick={()=>del(s.id)} style={{...btn(C.card,C.sub),flex:1,border:`1px solid ${C.border}`}}>🗑 삭제</button>
+                  <button onClick={()=>markDone(s.id)} style={{...btn(C.green),flex:1}}>처리완료</button>
+                  <button onClick={()=>del(s.id)} style={{...btn(C.card,C.sub),flex:1,border:`1px solid ${C.border}`}}>삭제</button>
                 </div>
               </div>
             ))}
@@ -1237,10 +1274,10 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
       )}
       {done.length > 0 && (
         <div>
-          <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.sub}}>✅ 처리 완료</div>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.sub}}>처리 완료</div>
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
             {done.slice(0,10).map(s => (
-              <div key={s.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",opacity:0.7,boxShadow:"0 1px 4px #0001"}}>
+              <div key={s.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",opacity:0.7,boxShadow:"0 0 0 1px #ececec"}}>
                 <div>
                   <div style={{fontWeight:600,fontSize:14}}>{s.empName} · {s.item} {s.qty&&`(${s.qty})`}</div>
                   <div style={{fontSize:11,color:C.sub}}>{s.doneAt||s.createdAt}</div>
@@ -1252,7 +1289,7 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
         </div>
       )}
       {pending.length===0 && done.length===0 && (
-        <div style={{textAlign:"center",color:C.sub,padding:"30px 0"}}>물품 요청이 없어요 📦</div>
+        <div style={{textAlign:"center",color:C.sub,padding:"30px 0"}}>물품 요청이 없어요 </div>
       )}
     </div>
   );
@@ -1268,14 +1305,14 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
     const leaf = leaves.find(l => l.id===id);
     await dbDelete("leaves", id);
     setLeaves(prev => prev.filter(l => l.id!==id));
-    showToast("✅ 취소 처리됐어요.");
+    showToast("취소 처리됐어요.");
     if (leaf) sendPushNotification(`emp:${leaf.empId}`, "✅ 휴가 취소가 완료됐어요.", `${leaf.leaveType} 취소가 승인됐어요.`, "leave-cancel-done");
   };
   const rejectCancel = async (id) => {
     const leaf = leaves.find(l => l.id===id);
     await dbUpdate("leaves", id, { status: "approved" });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status:"approved"} : l));
-    showToast("↩️ 취소 신청을 반려했어요.");
+    showToast("취소 신청을 반려했어요.");
     if (leaf) sendPushNotification(`emp:${leaf.empId}`, "↩️ 휴가 취소가 반려됐어요.", `${leaf.leaveType} 취소 신청이 반려됐어요. 휴가는 유지돼요.`, "leave-cancel-reject");
   };
   const approvedLeaves = leaves.filter(l => l.status==="approved");
@@ -1285,7 +1322,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
     const leaf = leaves.find(l => l.id===id);
     await dbUpdate("leaves", id, { status });
     setLeaves(prev => prev.map(l => l.id===id ? {...l, status} : l));
-    showToast(status==="approved"?"✅ 승인했어요!":"❌ 반려했어요.");
+    showToast(status==="approved"?"승인했어요!":"반려했어요.");
     if (leaf) sendPushNotification(
       `emp:${leaf.empId}`,
       status==="approved" ? "✅ 휴가가 승인됐어요!" : "❌ 휴가가 반려됐어요.",
@@ -1300,30 +1337,29 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
     dbLoad("notices").then(setNotices);
     dbLoad("supply_requests").then(setSupplies);
   }, []);
-  const TABS = [{k:"leave",label:"✉️ 휴가 승인"},{k:"myleave",label:"🌿 내 휴가"},{k:"status",label:"👥 직원 현황"},{k:"calendar",label:"📅 캘린더"},{k:"attend",label:"🕐 출퇴근"},{k:"events",label:"📌 회사 일정"},{k:"notice",label:"📢 공지"},{k:"supply",label:"📦 물품 요청"}];
+  const TABS = [{k:"leave",label:"휴가 승인",icon:"mail"},{k:"myleave",label:"내 휴가",icon:"user"},{k:"status",label:"직원 현황",icon:"users"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"attend",label:"출퇴근",icon:"clock"},{k:"events",label:"회사 일정",icon:"flag"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품 요청",icon:"box"}];
   const currentTab = TABS.find(t=>t.k===tab);
 
   return (
     <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column"}}>
       <Toast msg={toast} />
-      <div style={{background:"#111111",padding:"16px 20px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
+      <div style={{background:"#111111",color:"#fff",padding:"16px 20px 18px",paddingTop:"calc(40px + env(safe-area-inset-top))"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <div style={{display:"flex",alignItems:"center",gap:14}}>
             <button onClick={()=>setMenuOpen(v=>!v)}
-              style={{background:"rgba(255,255,255,0.15)",border:"none",borderRadius:8,color:"#fff",cursor:"pointer",padding:"6px 10px",fontSize:18,lineHeight:1}}>☰</button>
+              style={{background:"none",border:"1px solid rgba(255,255,255,0.35)",borderRadius:8,color:"#fff",cursor:"pointer",width:36,height:36,fontSize:16,lineHeight:1}}>☰</button>
             <div>
-              <div style={{fontSize:12,opacity:0.7}}>관리자 모드 👑</div>
-              <div style={{fontSize:20,fontWeight:800}}>최윤정 사장님</div>
+              <div style={{fontSize:11,letterSpacing:"0.1em",opacity:0.5,fontWeight:600}}>ADMIN</div>
+              <div style={{fontSize:18,fontWeight:700,marginTop:2}}>최윤정 사장님</div>
             </div>
           </div>
-          <button onClick={onLogout} style={{...btn("rgba(255,255,255,0.15)","#fff"),fontSize:12,padding:"6px 14px"}}>로그아웃</button>
+          <button onClick={onLogout} style={{background:"none",border:"1px solid rgba(255,255,255,0.35)",color:"#fff",borderRadius:8,padding:"6px 12px",fontSize:12,fontWeight:600,cursor:"pointer"}}>로그아웃</button>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginTop:14}}>
-          {[["전체 직원",employees.length+"명","👥"],["오늘 휴가",onLeaveToday.length+"명","🏖️"],["대기 승인",pendingLeaves.length+"건","⏳"]].map(([l,v,ic]) => (
-            <div key={l} style={{background:"rgba(255,255,255,0.12)",borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-              <div style={{fontSize:18}}>{ic}</div>
-              <div style={{fontSize:18,fontWeight:800}}>{v}</div>
-              <div style={{fontSize:11,opacity:0.7}}>{l}</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",marginTop:18,paddingTop:14,borderTop:"1px solid rgba(255,255,255,0.15)"}}>
+          {[["전체 직원",employees.length,"명"],["오늘 휴가",onLeaveToday.length,"명"],["승인 대기",pendingLeaves.length,"건"]].map(([l,v,u],i) => (
+            <div key={l} style={{paddingLeft:i?14:0,borderLeft:i?"1px solid rgba(255,255,255,0.15)":"none"}}>
+              <div style={{fontSize:11,opacity:0.6}}>{l}</div>
+              <div style={{fontSize:22,fontWeight:700,marginTop:2}}>{v}<span style={{fontSize:12,fontWeight:500,opacity:0.6,marginLeft:2}}>{u}</span></div>
             </div>
           ))}
         </div>
@@ -1332,38 +1368,38 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
       {menuOpen && <div onClick={()=>setMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:100}} />}
       {/* 슬라이드 메뉴 */}
       <div style={{position:"fixed",top:0,left:menuOpen?0:-200,width:200,height:"100vh",background:C.card,
-        boxShadow:"2px 0 16px #0002",zIndex:101,transition:"left 0.25s ease",display:"flex",flexDirection:"column"}}>
+        boxShadow:menuOpen?"2px 0 16px #0002":"none",zIndex:101,transition:"left 0.25s ease",display:"flex",flexDirection:"column"}}>
         <div style={{background:"#111111",padding:"20px 16px",paddingTop:"calc(40px + env(safe-area-inset-top))",color:"#fff"}}>
-          <div style={{fontSize:13,opacity:0.8}}>관리자 메뉴 👑</div>
-          <div style={{fontSize:17,fontWeight:800,marginTop:2}}>최윤정 사장님</div>
+          <div style={{fontSize:11,letterSpacing:"0.1em",opacity:0.5,fontWeight:600}}>MENU</div>
+          <div style={{fontSize:17,fontWeight:700,marginTop:3}}>최윤정 사장님</div>
         </div>
         <div style={{flex:1,paddingTop:8}}>
           {TABS.map(t => (
             <button key={t.k} onClick={()=>{setTab(t.k);setMenuOpen(false);}}
-              style={{display:"block",width:"100%",border:"none",background:tab===t.k?"#efefef":"none",cursor:"pointer",
-                padding:"14px 20px",fontSize:13,fontWeight:700,color:tab===t.k?C.primary:C.text,textAlign:"left",
-                borderLeft:tab===t.k?`4px solid ${C.primary}`:"4px solid transparent"}}>
-              {t.label}
+              style={{display:"flex",alignItems:"center",gap:12,width:"100%",border:"none",background:tab===t.k?"#f1f1f1":"none",cursor:"pointer",
+                padding:"14px 20px",fontSize:14,fontWeight:tab===t.k?700:500,color:tab===t.k?"#111":"#525252",textAlign:"left",
+                borderLeft:tab===t.k?"3px solid #111":"3px solid transparent"}}>
+              <Icon name={t.icon} size={18} /><span>{t.label}</span>
             </button>
           ))}
         </div>
       </div>
       <div style={{flex:1,padding:16}}>
-      {currentTab && <div style={{fontSize:13,color:C.sub,marginBottom:12,fontWeight:600}}>{currentTab.label}</div>}
+      {currentTab && <div style={{fontSize:20,color:C.text,marginBottom:14,fontWeight:700}}>{currentTab.label}</div>}
       <div style={{maxWidth:600,margin:"0 auto"}}>
         {tab==="leave" && (
           <div>
             {cancelRequestLeaves.length>0 && (
               <div style={{marginBottom:20}}>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:"#444444"}}>↩️ 취소 신청 대기 ({cancelRequestLeaves.length}건)</div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:"#444444"}}>취소 신청 대기 ({cancelRequestLeaves.length}건)</div>
                 <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   {cancelRequestLeaves.map(l => (
-                    <div key={l.id} style={{background:C.card,borderRadius:16,padding:18,boxShadow:"0 1px 8px #0001",borderLeft:"4px solid #444444"}}>
+                    <div key={l.id} style={{background:C.card,borderRadius:12,padding:18,boxShadow:"0 0 0 1px #ececec",borderLeft:"4px solid #444444"}}>
                       <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>{l.empName} <span style={{fontSize:12,color:"#444444",fontWeight:400}}>취소 요청</span></div>
                       <div style={{fontSize:14,color:C.sub,marginBottom:10}}>{l.leaveType==="반차"?`${fmt(l.startDate)} (${l.halfType||"오전"}반차)`:`${fmt(l.startDate)} ~ ${fmt(l.endDate)}`}</div>
                       <div style={{display:"flex",gap:8}}>
-                        <button onClick={()=>confirmCancel(l.id)} style={{...btn(C.red),flex:1}}>취소 승인 ✅</button>
-                        <button onClick={()=>rejectCancel(l.id)} style={{...btn(C.card,C.sub),flex:1,border:`1px solid ${C.border}`}}>반려 ❌</button>
+                        <button onClick={()=>confirmCancel(l.id)} style={{...btn(C.red),flex:1}}>취소 승인 </button>
+                        <button onClick={()=>rejectCancel(l.id)} style={{...btn(C.card,C.sub),flex:1,border:`1px solid ${C.border}`}}>반려 </button>
                       </div>
                     </div>
                   ))}
@@ -1372,16 +1408,16 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
             )}
             {pendingLeaves.length>0 && (
               <div style={{marginBottom:20}}>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.accent}}>⏳ 승인 대기 ({pendingLeaves.length}건)</div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:10,color:C.accent}}>승인 대기 ({pendingLeaves.length}건)</div>
                 <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   {pendingLeaves.map(l => (
-                    <div key={l.id} style={{background:C.card,borderRadius:16,padding:18,boxShadow:"0 1px 8px #0001",borderLeft:`4px solid ${C.yellow}`}}>
+                    <div key={l.id} style={{background:C.card,borderRadius:12,padding:18,boxShadow:"0 0 0 1px #ececec",borderLeft:`4px solid ${C.yellow}`}}>
                       <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>{l.empName}</div>
                       <div style={{fontSize:14,color:C.sub,marginBottom:4}}>{fmt(l.startDate)} ~ {fmt(l.endDate)} ({diffDays(l.startDate,l.endDate)}일)</div>
                       {l.reason && <div style={{fontSize:13,color:C.sub,marginBottom:10}}>사유: {l.reason}</div>}
                       <div style={{display:"flex",gap:8}}>
-                        <button onClick={()=>decide(l.id,"approved")} style={{...btn(C.green),flex:1}}>승인 ✅</button>
-                        <button onClick={()=>decide(l.id,"rejected")} style={{...btn(C.red),flex:1}}>반려 ❌</button>
+                        <button onClick={()=>decide(l.id,"approved")} style={{...btn(C.green),flex:1}}>승인 </button>
+                        <button onClick={()=>decide(l.id,"rejected")} style={{...btn(C.red),flex:1}}>반려 </button>
                       </div>
                     </div>
                   ))}
@@ -1397,7 +1433,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
                       const color={approved:C.green,rejected:C.red,pending:C.yellow,cancel_requested:"#444444"}[l.status]||C.sub;
                       const label={approved:"승인",rejected:"반려",pending:"대기",cancel_requested:"취소신청"}[l.status]||"?";
                       return (
-                        <div key={l.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001"}}>
+                        <div key={l.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec"}}>
                           <div>
                             <div style={{fontWeight:700,fontSize:14}}>{l.empName}</div>
                             <div style={{fontSize:12,color:C.sub}}>{l.leaveType==="반차"?`${fmt(l.startDate)} (${l.halfType||"오전"}반차)`:`${fmt(l.startDate)} ~ ${fmt(l.endDate)}`}</div>
@@ -1420,7 +1456,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
                 const pct = Math.round((used/emp.totalLeave)*100);
                 const onLeave = approvedLeaves.some(l => l.empId===emp.id && l.startDate<=tStr && l.endDate>=tStr);
                 return (
-                  <div key={emp.id} style={{background:C.card,borderRadius:14,padding:"16px 18px",boxShadow:"0 1px 8px #0001"}}>
+                  <div key={emp.id} style={{background:C.card,borderRadius:12,padding:"16px 18px",boxShadow:"0 0 0 1px #ececec"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
                       <div>
                         <span style={{fontWeight:700,fontSize:15}}>{emp.name}</span>
@@ -1445,10 +1481,10 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
             <CalendarView leaves={leaves} companyEvents={companyEvents} personalEvents={personalEvents} employees={employees} />
             {personalEvents.length>0 && (
               <div style={{marginTop:20}}>
-                <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>📌 직원 개인일정</div>
+                <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>직원 개인일정</div>
                 <div style={{display:"flex",flexDirection:"column",gap:8}}>
                   {[...personalEvents].sort((a,b)=>a.date.localeCompare(b.date)).map(pe=>(
-                    <div key={pe.id} style={{background:C.card,borderRadius:12,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 1px 6px #0001"}}>
+                    <div key={pe.id} style={{background:C.card,borderRadius:12,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #ececec"}}>
                       <div>
                         <span style={{fontWeight:700,fontSize:14}}>{pe.empName}</span>
                         <span style={{fontSize:13,color:C.sub,marginLeft:8}}>{pe.title}</span>
@@ -1513,7 +1549,7 @@ function App() {
 
   if (loading) return (
     <div style={{minHeight:"100vh",background:"#f6f6f6",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12}}>
-      <div style={{fontSize:36}}>🏢</div>
+      <Logo size={48} />
       <div style={{fontSize:16,fontWeight:700,color:"#111111"}}>DYNA team</div>
       <div style={{fontSize:13,color:"#777777"}}>데이터 불러오는 중...</div>
     </div>
