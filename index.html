@@ -1671,7 +1671,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
     );
   };
   const [menuOpen, setMenuOpen] = useState(false);
-  const TABS = [{k:"notice",label:"공지",icon:"bell"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"leave",label:"휴가 승인",icon:"mail"},{k:"myleave",label:"내 휴가",icon:"user"},{k:"status",label:"직원 현황",icon:"users"},{k:"attend",label:"출퇴근",icon:"clock"},{k:"events",label:"회사 일정",icon:"flag"},{k:"supply",label:"물품 요청",icon:"box"},{k:"expense",label:"경비 청구",icon:"receipt"},{k:"payslip",label:"급여명세서",icon:"wallet"}];
+  const TABS = [{k:"notice",label:"공지",icon:"bell"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"leave",label:"휴가 승인",icon:"mail"},{k:"status",label:"직원 현황",icon:"users"},{k:"myleave",label:"내 휴가",icon:"user"},{k:"events",label:"회사 일정",icon:"flag"},{k:"attend",label:"출퇴근",icon:"clock"},{k:"supply",label:"물품 요청",icon:"box"},{k:"expense",label:"경비 청구",icon:"receipt"},{k:"payslip",label:"급여명세서",icon:"wallet"}];
   const currentTab = TABS.find(t=>t.k===tab);
 
   return (
