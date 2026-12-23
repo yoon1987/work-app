@@ -198,6 +198,8 @@ async function dbLoad(table) {
     if (table === "leaves") return { id: r.id, empId: r.emp_id, empName: r.emp_name, startDate: r.start_date, endDate: r.end_date, reason: r.reason, leaveType: r.leave_type, halfType: r.half_type, status: r.status, appliedAt: r.applied_at, startHalf: r.start_half||false, endHalf: r.end_half||false };
     if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: r.color };
     if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at };
+    if (table === "payslips") return { id: r.id, empId: r.emp_id, empName: r.emp_name, month: r.month, url: r.file_url, path: r.path, createdAt: r.created_at };
+    if (table === "expenses") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, amount: r.amount, date: r.date, note: r.note, receiptUrl: r.receipt_url, receiptPath: r.receipt_path, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
     if (table === "supply_requests") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, qty: r.qty, note: r.note, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
     return r;
   });
@@ -209,6 +211,8 @@ async function dbUpsert(table, item) {
   else if (table === "leaves") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, start_date: item.startDate, end_date: item.endDate, reason: item.reason, leave_type: item.leaveType, half_type: item.halfType, status: item.status, applied_at: item.appliedAt, start_half: item.startHalf||false, end_half: item.endHalf||false };
   else if (table === "company_events") row = { id: item.id, title: item.title, type: item.type, start_date: item.startDate, end_date: item.endDate, color: item.color };
   else if (table === "notices") row = { id: item.id, title: item.title, body: item.body, target: item.target, author: item.author, created_at: item.createdAt };
+  else if (table === "payslips") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, month: item.month, file_url: item.url, path: item.path, created_at: item.createdAt };
+  else if (table === "expenses") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, amount: item.amount, date: item.date, note: item.note, receipt_url: item.receiptUrl, receipt_path: item.receiptPath, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
   else if (table === "supply_requests") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, qty: item.qty, note: item.note, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
   const { error } = await sb.from(table).upsert(row, { onConflict: "id" });
   if (error) console.error("upsert error:", table, error);
@@ -217,6 +221,32 @@ async function dbUpsert(table, item) {
 async function dbUpdate(table, id, fields) {
   const { error } = await sb.from(table).update(fields).eq("id", id);
   if (error) console.error("update error:", table, error);
+}
+
+// 사진은 줄여서 올림 (PDF 등은 그대로)
+async function compressImage(file, max=1600, quality=0.82) {
+  if (!file.type || !file.type.startsWith("image/")) return file;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", quality));
+    return blob || file;
+  } catch (e) { return file; }
+}
+async function uploadFile(bucket, body, ext, contentType) {
+  const rand = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.random().toString(36).slice(2));
+  const path = rand + "." + ext;
+  const { error } = await sb.storage.from(bucket).upload(path, body, { contentType, upsert: false });
+  if (error) throw error;
+  const { data } = sb.storage.from(bucket).getPublicUrl(path);
+  return { url: data.publicUrl, path };
+}
+async function removeFile(bucket, path) {
+  if (!path) return;
+  try { await sb.storage.from(bucket).remove([path]); } catch (e) { console.error(e); }
 }
 
 async function dbDelete(table, id) {
@@ -259,6 +289,9 @@ const ICONS = {
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
+  more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14" r="1.2"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 };
 function Icon({ name, size=22 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html: ICONS[name]||""}} />;
@@ -579,7 +612,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDe
   );
 }
 
-function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, setPersonalEvents, notices, supplies, setSupplies, onLogout }) {
+function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, setPersonalEvents, notices, supplies, setSupplies, payslips, expenses, setExpenses, onLogout }) {
   const [tab, setTab] = useState("home");
   const [leaveForm, setLeaveForm] = useState({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, startHalfType:"오전", endHalf:false, endHalfType:"오후" });
   const [toast, setToast] = useState("");
@@ -665,6 +698,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
 
   const unreadNotices = notices.filter(n => n.target==="all" || String(n.target)===String(user.id));
   const mySupplies = supplies.filter(s => s.empId===user.id).sort((a,b)=>b.id-a.id);
+  const NAV = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가",icon:"apply",also:["leave"]},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"more",label:"더보기",icon:"more",also:["supply","expense","payslip"]}];
   const TABS = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가신청",icon:"apply"},{k:"leave",label:"내 휴가",icon:"list"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품",icon:"box"}];
 
   return (
@@ -741,7 +775,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
             })()}
           </div>
         )}
-        {tab==="apply" && (
+        {(tab==="apply"||tab==="leave") && (
           <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #e8e5de"}}>
             <div style={{fontSize:16,fontWeight:700,marginBottom:4}}>휴가 신청</div>
             <div style={{fontSize:13,color:C.sub,marginBottom:16}}>잔여 휴가: <strong style={{color:C.green}}>{user.unlimited?"무제한 ∞":remainLeave+"일"}</strong></div>
@@ -828,8 +862,8 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
             <button onClick={applyLeave} style={{...btn(C.primary),width:"100%",padding:"14px"}}>신청하기 →</button>
           </div>
         )}
-        {tab==="leave" && (
-          <div>
+        {(tab==="apply"||tab==="leave") && (
+          <div style={{marginTop:24}}>
             <div style={{fontSize:16,fontWeight:700,marginBottom:16}}>내 휴가 내역</div>
             {myLeaves.length===0
               ? <div style={{background:C.card,borderRadius:12,padding:40,textAlign:"center",color:C.sub}}>신청한 휴가가 없어요</div>
@@ -880,24 +914,306 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                 </div>}
           </div>
         )}
+        {tab==="more" && (
+          <div>
+            <div style={{fontSize:20,fontWeight:700,marginBottom:14}}>더보기</div>
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              {[["supply","물품 요청","필요한 물품을 요청해요","box"],["expense","경비 청구","영수증을 올리고 청구해요","receipt"],["payslip","급여명세서","월별 명세서를 확인해요","wallet"]].map(([k,t,d,ic]) => (
+                <button key={k} onClick={()=>{setTab(k);window.scrollTo(0,0);}}
+                  style={{display:"flex",alignItems:"center",gap:14,width:"100%",background:C.card,border:"none",borderRadius:12,padding:"16px 18px",
+                    boxShadow:"0 0 0 1px #e8e5de",textAlign:"left",cursor:"pointer",color:C.text}}>
+                  <Icon name={ic} size={22} />
+                  <div><div style={{fontWeight:700,fontSize:15}}>{t}</div><div style={{fontSize:12,color:C.sub,marginTop:2}}>{d}</div></div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {["supply","expense","payslip"].includes(tab) && (
+          <button onClick={()=>{setTab("more");window.scrollTo(0,0);}}
+            style={{background:"none",border:"none",cursor:"pointer",color:C.sub,fontSize:13,fontWeight:600,padding:"0 0 12px"}}>← 더보기</button>
+        )}
         {tab==="supply" && (
           <div>
             <EmpSupplyForm user={user} supplies={mySupplies} setSupplies={setSupplies} showToast={showToast} />
           </div>
         )}
+        {tab==="expense" && <EmpExpenseForm user={user} expenses={expenses} setExpenses={setExpenses} showToast={showToast} />}
+        {tab==="payslip" && <EmpPayslipView payslips={payslips} />}
       </div>
       <div style={{position:"fixed",left:0,right:0,bottom:0,background:"#fffefb",borderTop:`1px solid ${C.border}`,zIndex:50,paddingBottom:"env(safe-area-inset-bottom)"}}>
         <div style={{display:"flex",maxWidth:500,margin:"0 auto"}}>
-          {TABS.map(t => (
+          {NAV.map(t => { const on = tab===t.k || (t.also||[]).includes(tab); return (
             <button key={t.k} onClick={()=>{setTab(t.k);window.scrollTo(0,0);}}
               style={{flex:1,border:"none",background:"none",cursor:"pointer",padding:"10px 0 9px",display:"flex",flexDirection:"column",alignItems:"center",gap:4,
-                color:tab===t.k?"#111":"#a8a398"}}>
+                color:on?"#111":"#a8a398"}}>
               <Icon name={t.icon} size={22} />
-              <span style={{fontSize:10,fontWeight:tab===t.k?700:500}}>{t.label}</span>
+              <span style={{fontSize:10,fontWeight:on?700:500}}>{t.label}</span>
             </button>
-          ))}
+          ); })}
         </div>
       </div>
+    </div>
+  );
+}
+
+const fmtWon = (n) => Number(n||0).toLocaleString("ko-KR") + "원";
+const monthLabel = (m) => m ? `${m.slice(0,4)}년 ${Number(m.slice(5,7))}월` : "";
+const EXP_STATUS = { pending:["대기", "#9a7b2f", "#f4ecd4"], approved:["승인", "#ffffff", "#111111"], rejected:["반려", "#a8483a", "#f6e5e0"] };
+
+function FilePicker({ accept, file, setFile, placeholder }) {
+  const ref = React.useRef(null);
+  return (
+    <div>
+      <input ref={ref} type="file" accept={accept} style={{display:"none"}}
+        onChange={e => setFile((e.target.files && e.target.files[0]) || null)} />
+      <button type="button" onClick={() => ref.current && ref.current.click()}
+        style={{...btn(C.primaryLight, file ? C.text : C.sub),width:"100%",padding:"13px",border:`1px dashed ${C.border}`,fontWeight:file?700:500,
+          overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+        {file ? file.name : placeholder}
+      </button>
+    </div>
+  );
+}
+
+function AdminPayslipTab({ payslips, setPayslips, employees, showToast }) {
+  const [empId, setEmpId] = useState(String((employees[0]||{}).id || ""));
+  const [month, setMonth] = useState(todayStr().slice(0,7));
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const emp = employees.find(e => String(e.id) === empId);
+    if (!emp) { showToast("직원을 선택해주세요"); return; }
+    if (!file) { showToast("파일을 선택해주세요"); return; }
+    setBusy(true);
+    try {
+      const isPdf = file.type === "application/pdf";
+      const body = isPdf ? file : await compressImage(file);
+      const up = await uploadFile("payslips", body, isPdf ? "pdf" : "jpg", isPdf ? "application/pdf" : "image/jpeg");
+      const rec = { id:Date.now(), empId:emp.id, empName:emp.name, month, url:up.url, path:up.path, createdAt:todayStr() };
+      await dbUpsert("payslips", rec);
+      setPayslips(prev => [rec, ...prev]);
+      sendPushNotification(`emp:${emp.id}`, "💰 급여명세서가 도착했어요", `${monthLabel(month)} 급여명세서를 확인해주세요.`, "payslip");
+      showToast("업로드 완료!");
+      setFile(null);
+    } catch (e) { console.error(e); showToast("업로드 실패 — 저장소 설정을 확인해주세요"); }
+    setBusy(false);
+  };
+  const del = async (p) => {
+    await removeFile("payslips", p.path);
+    await dbDelete("payslips", p.id);
+    setPayslips(prev => prev.filter(x => x.id !== p.id));
+    showToast("삭제됐어요.");
+  };
+  const sorted = [...payslips].sort((a,b) => (b.month||"").localeCompare(a.month||"") || (a.empName||"").localeCompare(b.empName||""));
+  const inp = {display:"block",width:"100%",padding:"11px 14px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",marginTop:6,marginBottom:14};
+  return (
+    <div>
+      <div style={{background:C.card,borderRadius:12,padding:20,marginBottom:20,boxShadow:"0 0 0 1px #e8e5de"}}>
+        <div style={{fontSize:15,fontWeight:700,marginBottom:14}}>명세서 올리기</div>
+        <label style={{fontSize:13,color:C.sub,fontWeight:700}}>직원</label>
+        <select value={empId} onChange={e => setEmpId(e.target.value)} style={inp}>
+          {employees.map(e => <option key={e.id} value={String(e.id)}>{e.name}</option>)}
+        </select>
+        <label style={{fontSize:13,color:C.sub,fontWeight:700}}>귀속 월</label>
+        <input type="month" value={month} onChange={e => setMonth(e.target.value)} style={inp} />
+        <label style={{fontSize:13,color:C.sub,fontWeight:700}}>파일 (PDF 또는 사진)</label>
+        <div style={{marginTop:6,marginBottom:16}}><FilePicker accept="application/pdf,image/*" file={file} setFile={setFile} placeholder="파일 선택" /></div>
+        <button onClick={submit} disabled={busy} style={{...btn(C.primary),width:"100%",padding:"13px",opacity:busy?0.5:1}}>{busy ? "올리는 중..." : "올리고 알림 보내기"}</button>
+      </div>
+      <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>올린 명세서</div>
+      {sorted.length === 0
+        ? <div style={{background:C.card,borderRadius:12,padding:32,textAlign:"center",color:C.sub}}>올린 명세서가 없어요</div>
+        : <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {sorted.slice(0,60).map(p => (
+              <div key={p.id} style={{background:C.card,borderRadius:12,padding:"13px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #e8e5de"}}>
+                <div>
+                  <div style={{fontWeight:700,fontSize:14}}>{p.empName}</div>
+                  <div style={{fontSize:12,color:C.sub,marginTop:2}}>{monthLabel(p.month)}</div>
+                </div>
+                <div style={{display:"flex",gap:6}}>
+                  <a href={p.url} target="_blank" rel="noopener noreferrer" style={{...btn(C.primary),fontSize:12,padding:"7px 12px",textDecoration:"none",display:"inline-block"}}>열기</a>
+                  <button onClick={() => del(p)} style={{...btn(C.redLight,C.red),fontSize:12,padding:"7px 12px"}}>삭제</button>
+                </div>
+              </div>
+            ))}
+          </div>}
+    </div>
+  );
+}
+
+function EmpPayslipView({ payslips }) {
+  const sorted = [...payslips].sort((a,b) => (b.month||"").localeCompare(a.month||""));
+  return (
+    <div>
+      <div style={{fontSize:20,fontWeight:700,marginBottom:14}}>급여명세서</div>
+      {sorted.length === 0
+        ? <div style={{background:C.card,borderRadius:12,padding:40,textAlign:"center",color:C.sub}}>등록된 급여명세서가 없어요</div>
+        : <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {sorted.map(p => (
+              <div key={p.id} style={{background:C.card,borderRadius:12,padding:"15px 18px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #e8e5de"}}>
+                <div style={{fontWeight:700,fontSize:15}}>{monthLabel(p.month)}</div>
+                <a href={p.url} target="_blank" rel="noopener noreferrer" style={{...btn(C.primary),fontSize:13,padding:"8px 16px",textDecoration:"none",display:"inline-block"}}>열기</a>
+              </div>
+            ))}
+          </div>}
+    </div>
+  );
+}
+
+function EmpExpenseForm({ user, expenses, setExpenses, showToast }) {
+  const [form, setForm] = useState({ item:"", amount:"", date:todayStr(), note:"" });
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+
+  const submit = async () => {
+    const amount = Number(String(form.amount).replace(/[^0-9]/g, ""));
+    if (!form.item.trim()) { showToast("항목을 입력해주세요"); return; }
+    if (!amount) { showToast("금액을 입력해주세요"); return; }
+    setBusy(true);
+    try {
+      let receiptUrl = "", receiptPath = "";
+      if (file) {
+        const body = await compressImage(file);
+        const up = await uploadFile("receipts", body, "jpg", "image/jpeg");
+        receiptUrl = up.url; receiptPath = up.path;
+      }
+      const rec = { id:Date.now(), empId:user.id, empName:user.name, item:form.item.trim(), amount, date:form.date, note:form.note.trim(),
+        receiptUrl, receiptPath, status:"pending", createdAt:todayStr() };
+      await dbUpsert("expenses", rec);
+      setExpenses(prev => [rec, ...prev]);
+      sendPushNotification("admin", "🧾 경비 청구가 들어왔어요", `${user.name}님: ${rec.item} ${fmtWon(amount)}`, "expense-req");
+      showToast("청구가 전송됐어요!");
+      setForm({ item:"", amount:"", date:todayStr(), note:"" }); setFile(null); setShowForm(false);
+    } catch (e) { console.error(e); showToast("업로드 실패 — 잠시 후 다시 시도해주세요"); }
+    setBusy(false);
+  };
+  const cancel = async (x) => {
+    if (x.receiptPath) await removeFile("receipts", x.receiptPath);
+    await dbDelete("expenses", x.id);
+    setExpenses(prev => prev.filter(e => e.id !== x.id));
+    showToast("청구를 취소했어요.");
+  };
+  const mine = [...expenses].sort((a,b) => b.id - a.id);
+  const inp = {display:"block",width:"100%",padding:"11px 14px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",marginTop:6,marginBottom:14};
+  return (
+    <div>
+      <div style={{fontSize:20,fontWeight:700,marginBottom:14}}>경비 청구</div>
+      <button onClick={() => setShowForm(v => !v)} style={{...btn(C.primary),width:"100%",marginBottom:16,padding:"13px",fontSize:15}}>
+        {showForm ? "✕ 닫기" : "+ 경비 청구하기"}
+      </button>
+      {showForm && (
+        <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #e8e5de",marginBottom:20}}>
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>항목 *</label>
+          <input value={form.item} onChange={e => setForm(f=>({...f,item:e.target.value}))} placeholder="예: 택배비, 식대, 소모품" style={inp} />
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>금액 (원) *</label>
+          <input inputMode="numeric" value={form.amount} onChange={e => setForm(f=>({...f,amount:e.target.value.replace(/[^0-9]/g,"")}))} placeholder="예: 12000" style={inp} />
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>사용일</label>
+          <input type="date" value={form.date} onChange={e => setForm(f=>({...f,date:e.target.value}))} style={inp} />
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>메모 (선택)</label>
+          <input value={form.note} onChange={e => setForm(f=>({...f,note:e.target.value}))} placeholder="사용 목적 등" style={inp} />
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>영수증 사진</label>
+          <div style={{marginTop:6,marginBottom:16}}><FilePicker accept="image/*" file={file} setFile={setFile} placeholder="사진 찍기 / 앨범에서 선택" /></div>
+          <button onClick={submit} disabled={busy} style={{...btn(C.primary),width:"100%",padding:"13px",opacity:busy?0.5:1}}>{busy ? "올리는 중..." : "청구 보내기"}</button>
+        </div>
+      )}
+      <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>내 청구 내역</div>
+      {mine.length === 0
+        ? <div style={{background:C.card,borderRadius:12,padding:32,textAlign:"center",color:C.sub}}>청구 내역이 없어요</div>
+        : <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {mine.map(x => { const st = EXP_STATUS[x.status] || EXP_STATUS.pending; return (
+              <div key={x.id} style={{background:C.card,borderRadius:12,padding:"14px 16px",boxShadow:"0 0 0 1px #e8e5de"}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <div style={{fontWeight:700,fontSize:15}}>{x.item}</div>
+                  <span style={{fontSize:12,fontWeight:700,color:st[1],background:st[2],padding:"3px 10px",borderRadius:20}}>{st[0]}</span>
+                </div>
+                <div style={{fontSize:17,fontWeight:700,marginTop:4}}>{fmtWon(x.amount)}</div>
+                <div style={{fontSize:12,color:C.sub,marginTop:2}}>{x.date}{x.note ? ` · ${x.note}` : ""}</div>
+                <div style={{display:"flex",gap:8,marginTop:10,alignItems:"center"}}>
+                  {x.receiptUrl && <a href={x.receiptUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:C.text,fontWeight:700}}>영수증 보기</a>}
+                  {x.status==="pending" && <button onClick={() => cancel(x)} style={{...btn(C.redLight,C.red),fontSize:12,padding:"5px 12px",marginLeft:"auto"}}>청구 취소</button>}
+                </div>
+              </div>
+            ); })}
+          </div>}
+    </div>
+  );
+}
+
+function AdminExpenseTab({ expenses, setExpenses, showToast }) {
+  const ym = todayStr().slice(0,7);
+  const pending = expenses.filter(x => x.status==="pending").sort((a,b) => b.id - a.id);
+  const done = expenses.filter(x => x.status!=="pending").sort((a,b) => b.id - a.id);
+  const monthTotal = expenses.filter(x => x.status==="approved" && (x.date||"").startsWith(ym)).reduce((s,x) => s + Number(x.amount||0), 0);
+
+  const decide = async (x, status) => {
+    await dbUpdate("expenses", x.id, { status, done_at: todayStr() });
+    setExpenses(prev => prev.map(e => e.id===x.id ? {...e, status, doneAt:todayStr()} : e));
+    sendPushNotification(`emp:${x.empId}`, status==="approved" ? "✅ 경비가 승인됐어요" : "❌ 경비가 반려됐어요", `${x.item} ${fmtWon(x.amount)}`, "expense-done");
+    showToast(status==="approved" ? "승인했어요" : "반려했어요");
+  };
+  const del = async (x) => {
+    if (x.receiptPath) await removeFile("receipts", x.receiptPath);
+    await dbDelete("expenses", x.id);
+    setExpenses(prev => prev.filter(e => e.id !== x.id));
+    showToast("삭제됐어요.");
+  };
+  return (
+    <div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginBottom:20}}>
+        <div style={{background:C.card,borderRadius:12,padding:"14px 16px",boxShadow:"0 0 0 1px #e8e5de"}}>
+          <div style={{fontSize:11,color:C.sub}}>이번달 승인 합계</div>
+          <div style={{fontSize:20,fontWeight:700,marginTop:2}}>{fmtWon(monthTotal)}</div>
+        </div>
+        <div style={{background:C.card,borderRadius:12,padding:"14px 16px",boxShadow:"0 0 0 1px #e8e5de"}}>
+          <div style={{fontSize:11,color:C.sub}}>처리 대기</div>
+          <div style={{fontSize:20,fontWeight:700,marginTop:2}}>{pending.length}건</div>
+        </div>
+      </div>
+      {pending.length > 0 && (
+        <div style={{marginBottom:22}}>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>처리 대기</div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {pending.map(x => (
+              <div key={x.id} style={{background:C.card,borderRadius:12,padding:"16px 18px",boxShadow:"0 0 0 1px #e8e5de"}}>
+                <div style={{fontSize:13,color:C.sub}}>{x.empName} · {x.date}</div>
+                <div style={{fontWeight:700,fontSize:16,marginTop:2}}>{x.item}</div>
+                <div style={{fontSize:20,fontWeight:700,marginTop:2}}>{fmtWon(x.amount)}</div>
+                {x.note && <div style={{fontSize:13,color:C.sub,marginTop:4}}>{x.note}</div>}
+                {x.receiptUrl && (
+                  <a href={x.receiptUrl} target="_blank" rel="noopener noreferrer" style={{display:"block",marginTop:10}}>
+                    <img src={x.receiptUrl} alt="영수증" style={{width:"100%",maxHeight:220,objectFit:"cover",borderRadius:10,border:`1px solid ${C.border}`,display:"block"}} />
+                  </a>
+                )}
+                <div style={{display:"flex",gap:8,marginTop:12}}>
+                  <button onClick={() => decide(x,"approved")} style={{...btn(C.primary),flex:1,padding:"11px"}}>승인</button>
+                  <button onClick={() => decide(x,"rejected")} style={{...btn(C.redLight,C.red),flex:1,padding:"11px"}}>반려</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>처리 내역</div>
+      {done.length === 0
+        ? <div style={{background:C.card,borderRadius:12,padding:32,textAlign:"center",color:C.sub}}>처리한 내역이 없어요</div>
+        : <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {done.slice(0,30).map(x => { const st = EXP_STATUS[x.status] || EXP_STATUS.pending; return (
+              <div key={x.id} style={{background:C.card,borderRadius:12,padding:"13px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",boxShadow:"0 0 0 1px #e8e5de"}}>
+                <div>
+                  <div style={{fontWeight:700,fontSize:14}}>{x.empName} · {x.item}</div>
+                  <div style={{fontSize:12,color:C.sub,marginTop:2}}>{fmtWon(x.amount)} · {x.date}</div>
+                  {x.receiptUrl && <a href={x.receiptUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:C.text,fontWeight:700}}>영수증</a>}
+                </div>
+                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontSize:12,fontWeight:700,color:st[1],background:st[2],padding:"3px 10px",borderRadius:20}}>{st[0]}</span>
+                  <button onClick={() => del(x)} style={{...btn(C.primaryLight,C.sub),fontSize:11,padding:"4px 9px"}}>삭제</button>
+                </div>
+              </div>
+            ); })}
+          </div>}
     </div>
   );
 }
@@ -1326,7 +1642,7 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
   );
 }
 
-function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, onLogout }) {
+function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, notices, setNotices, supplies, setSupplies, payslips, setPayslips, expenses, setExpenses, onLogout }) {
   const [tab, setTab] = useState("leave");
   const [toast, setToast] = useState("");
   const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(""),2500); };
@@ -1362,13 +1678,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
     );
   };
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notices, setNotices] = useState([]);
-  const [supplies, setSupplies] = useState([]);
-  useEffect(() => {
-    dbLoad("notices").then(setNotices);
-    dbLoad("supply_requests").then(setSupplies);
-  }, []);
-  const TABS = [{k:"leave",label:"휴가 승인",icon:"mail"},{k:"myleave",label:"내 휴가",icon:"user"},{k:"status",label:"직원 현황",icon:"users"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"attend",label:"출퇴근",icon:"clock"},{k:"events",label:"회사 일정",icon:"flag"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품 요청",icon:"box"}];
+  const TABS = [{k:"leave",label:"휴가 승인",icon:"mail"},{k:"myleave",label:"내 휴가",icon:"user"},{k:"status",label:"직원 현황",icon:"users"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"attend",label:"출퇴근",icon:"clock"},{k:"events",label:"회사 일정",icon:"flag"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품 요청",icon:"box"},{k:"expense",label:"경비 청구",icon:"receipt"},{k:"payslip",label:"급여명세서",icon:"wallet"}];
   const currentTab = TABS.find(t=>t.k===tab);
 
   return (
@@ -1531,6 +1841,8 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
         {tab==="events" && <CompanyEventManager companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} showToast={showToast} />}
         {tab==="notice" && <AdminNoticeTab notices={notices} setNotices={setNotices} employees={employees} showToast={showToast} />}
         {tab==="supply" && <AdminSupplyTab supplies={supplies} setSupplies={setSupplies} showToast={showToast} />}
+        {tab==="expense" && <AdminExpenseTab expenses={expenses} setExpenses={setExpenses} showToast={showToast} />}
+        {tab==="payslip" && <AdminPayslipTab payslips={payslips} setPayslips={setPayslips} employees={employees} showToast={showToast} />}
         </div>
       </div>
     </div>
@@ -1546,6 +1858,8 @@ function App() {
   const [personalEvents, setPersonalEvents] = useState([]);
   const [notices, setNotices] = useState([]);
   const [supplies, setSupplies] = useState([]);
+  const [payslips, setPayslips] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -1554,23 +1868,23 @@ function App() {
 
   useEffect(() => {
     async function fetchAll() {
-      const [att, lev, evt, pevt, ntc, sup] = await Promise.all([
+      const [att, lev, evt, pevt, ntc, sup, psl, exp] = await Promise.all([
         dbLoad("attendance"), dbLoad("leaves"), dbLoad("company_events"), dbLoad("personal_events"),
-        dbLoad("notices"), dbLoad("supply_requests"),
+        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"),
       ]);
       setAttendance(att); setLeaves(lev); setCompanyEvents(evt); setPersonalEvents(pevt);
-      setNotices(ntc); setSupplies(sup);
+      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp);
       setLoading(false);
     }
     fetchAll();
     // 10초마다 자동 새로고침 (실시간 동기화)
     const timer = setInterval(async () => {
-      const [att, lev, evt, pevt, ntc, sup] = await Promise.all([
+      const [att, lev, evt, pevt, ntc, sup, psl, exp] = await Promise.all([
         dbLoad("attendance"), dbLoad("leaves"), dbLoad("company_events"), dbLoad("personal_events"),
-        dbLoad("notices"), dbLoad("supply_requests"),
+        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"),
       ]);
       setAttendance(att); setLeaves(lev); setCompanyEvents(evt); setPersonalEvents(pevt);
-      setNotices(ntc); setSupplies(sup);
+      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp);
     }, 10000);
     return () => clearInterval(timer);
   }, []);
@@ -1587,8 +1901,8 @@ function App() {
   );
 
   if (!user) return <LoginScreen employees={employees} onLogin={login} />;
-  if (user.role==="admin") return <AdminScreen employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} onLogout={logout} />;
-  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} onLogout={logout} />;
+  if (user.role==="admin") return <AdminScreen employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} notices={notices} setNotices={setNotices} supplies={supplies} setSupplies={setSupplies} payslips={payslips} setPayslips={setPayslips} expenses={expenses} setExpenses={setExpenses} onLogout={logout} />;
+  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} payslips={payslips.filter(x=>x.empId===user.id)} expenses={expenses.filter(x=>x.empId===user.id)} setExpenses={setExpenses} onLogout={logout} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
