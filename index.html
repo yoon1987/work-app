@@ -487,15 +487,7 @@ function CalendarView({ leaves, companyEvents, personalEvents, employees, attend
           );
         })}
       </div>
-      {employees && employees.length > 0 && (
-        <div style={{display:"flex",flexWrap:"wrap",gap:"6px 12px",marginBottom:16}}>
-          {employees.map(emp => (
-            <span key={emp.id} style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:C.sub}}>
-              <i style={{width:8,height:8,borderRadius:4,background:empPal(emp.id,employees).fg,display:"inline-block"}} />{emp.name}
-            </span>
-          ))}
-        </div>
-      )}
+      <div style={{marginBottom:16}} />
       {selectedDay && (() => {
         const sHoliday = HOLIDAY_MAP[selectedDay];
         const sLeaves = approvedLeaves.filter(l => l.startDate <= selectedDay && l.endDate >= selectedDay);
