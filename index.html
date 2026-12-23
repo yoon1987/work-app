@@ -197,6 +197,7 @@ async function dbLoad(table) {
     if (table === "attendance") return { id: r.id, empId: r.emp_id, date: r.date, clockIn: r.clock_in, clockOut: r.clock_out };
     if (table === "leaves") return { id: r.id, empId: r.emp_id, empName: r.emp_name, startDate: r.start_date, endDate: r.end_date, reason: r.reason, leaveType: r.leave_type, halfType: r.half_type, status: r.status, appliedAt: r.applied_at, startHalf: r.start_half||false, endHalf: r.end_half||false };
     if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: r.color };
+    if (table === "notice_comments") return { id: r.id, noticeId: r.notice_id, empId: r.emp_id, empName: r.emp_name, body: r.body, createdAt: r.created_at };
     if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at };
     if (table === "payslips") return { id: r.id, empId: r.emp_id, empName: r.emp_name, month: r.month, url: r.file_url, path: r.path, createdAt: r.created_at };
     if (table === "expenses") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, amount: r.amount, date: r.date, note: r.note, receiptUrl: r.receipt_url, receiptPath: r.receipt_path, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
@@ -210,6 +211,7 @@ async function dbUpsert(table, item) {
   if (table === "attendance") row = { id: item.id, emp_id: item.empId, date: item.date, clock_in: item.clockIn, clock_out: item.clockOut };
   else if (table === "leaves") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, start_date: item.startDate, end_date: item.endDate, reason: item.reason, leave_type: item.leaveType, half_type: item.halfType, status: item.status, applied_at: item.appliedAt, start_half: item.startHalf||false, end_half: item.endHalf||false };
   else if (table === "company_events") row = { id: item.id, title: item.title, type: item.type, start_date: item.startDate, end_date: item.endDate, color: item.color };
+  else if (table === "notice_comments") row = { id: item.id, notice_id: item.noticeId, emp_id: item.empId, emp_name: item.empName, body: item.body, created_at: item.createdAt };
   else if (table === "notices") row = { id: item.id, title: item.title, body: item.body, target: item.target, author: item.author, created_at: item.createdAt };
   else if (table === "payslips") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, month: item.month, file_url: item.url, path: item.path, created_at: item.createdAt };
   else if (table === "expenses") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, amount: item.amount, date: item.date, note: item.note, receipt_url: item.receiptUrl, receipt_path: item.receiptPath, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
@@ -605,7 +607,7 @@ function CompanyEventManager({ companyEvents, setCompanyEvents, showToast, canDe
   );
 }
 
-function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, setPersonalEvents, notices, supplies, setSupplies, payslips, expenses, setExpenses, onLogout }) {
+function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, setPersonalEvents, notices, comments, setComments, supplies, setSupplies, payslips, expenses, setExpenses, onLogout }) {
   const [tab, setTab] = useState("home");
   const [leaveForm, setLeaveForm] = useState({ startDate:todayStr(), endDate:todayStr(), reason:"", leaveType:"연차", halfType:"오전", startHalf:false, startHalfType:"오전", endHalf:false, endHalfType:"오후" });
   const [toast, setToast] = useState("");
@@ -902,6 +904,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                       <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>{n.title}</div>
                       {n.body && <div style={{fontSize:14,color:C.text,lineHeight:1.6,marginBottom:8}}>{n.body}</div>}
                       <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.author}</div>
+                      <NoticeComments notice={n} comments={comments} setComments={setComments} me={{id:user.id,name:user.name,isAdmin:false}} showToast={showToast} />
                     </div>
                   ))}
                 </div>}
@@ -1504,7 +1507,66 @@ function AdminAttendTab({ employees, attendance, tStr }) {
   );
 }
 
-function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
+function NoticeComments({ notice, comments, setComments, me, showToast }) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const list = comments.filter(c => c.noticeId === notice.id).sort((a,b) => a.id - b.id);
+  const add = async () => {
+    const body = text.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    const rec = { id: Date.now(), noticeId: notice.id, empId: me.id, empName: me.name, body, createdAt: todayStr() };
+    setComments(prev => [...prev, rec]);
+    setText("");
+    await dbUpsert("notice_comments", rec);
+    if (me.isAdmin) {
+      const target = notice.target === "all" ? "all" : `emp:${notice.target}`;
+      sendPushNotification(target, "💬 공지에 댓글이 달렸어요", `${notice.title}: ${body.slice(0,40)}`, "notice-comment");
+    } else {
+      sendPushNotification("admin", "💬 공지에 댓글이 달렸어요", `${me.name}님: ${body.slice(0,40)}`, "notice-comment");
+    }
+    setBusy(false);
+  };
+  const del = async (c) => {
+    setComments(prev => prev.filter(x => x.id !== c.id));
+    await dbDelete("notice_comments", c.id);
+    showToast("댓글을 삭제했어요.");
+  };
+  return (
+    <div style={{marginTop:10,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
+      <button onClick={() => setOpen(v => !v)} style={{background:"none",border:"none",cursor:"pointer",padding:0,fontSize:12,fontWeight:700,color:C.sub}}>
+        댓글 {list.length}{open ? " ▴" : " ▾"}
+      </button>
+      {open && (
+        <div style={{marginTop:10}}>
+          {list.length > 0 && (
+            <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:10}}>
+              {list.map(c => (
+                <div key={c.id} style={{background:"#f6f4ef",borderRadius:10,padding:"9px 12px"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span style={{fontSize:12,fontWeight:700}}>{c.empName}</span>
+                    <span style={{fontSize:10,color:C.sub}}>{c.createdAt}
+                      {(me.isAdmin || c.empId === me.id) && <button onClick={() => del(c)} style={{background:"none",border:"none",cursor:"pointer",color:C.sub,fontSize:11,marginLeft:8,padding:0}}>삭제</button>}
+                    </span>
+                  </div>
+                  <div style={{fontSize:13,lineHeight:1.5,marginTop:2,whiteSpace:"pre-wrap"}}>{c.body}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div style={{display:"flex",gap:8}}>
+            <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter") add(); }} placeholder="댓글을 입력하세요"
+              style={{flex:1,minWidth:0,padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff"}} />
+            <button onClick={add} disabled={busy || !text.trim()} style={{...btn(C.primary),padding:"0 16px",opacity:(busy||!text.trim())?0.4:1}}>등록</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, setComments }) {
   const [form, setForm] = useState({ title:"", body:"", target:"all" });
   const [showForm, setShowForm] = useState(false);
 
@@ -1565,6 +1627,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast }) {
                 </div>
                 {n.body && <div style={{fontSize:13,color:C.text,marginBottom:6,lineHeight:1.5}}>{n.body}</div>}
                 <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.target==="all"?"전체":(employees.find(e=>String(e.id)===n.target)?.name||n.target)}</div>
+                <NoticeComments notice={n} comments={comments} setComments={setComments} me={{id:0,name:"사장님",isAdmin:true}} showToast={showToast} />
               </div>
             ))}
           </div>}
@@ -1635,7 +1698,7 @@ function AdminSupplyTab({ supplies, setSupplies, showToast }) {
   );
 }
 
-function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, notices, setNotices, supplies, setSupplies, payslips, setPayslips, expenses, setExpenses, onLogout }) {
+function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, companyEvents, setCompanyEvents, personalEvents, notices, setNotices, comments, setComments, supplies, setSupplies, payslips, setPayslips, expenses, setExpenses, onLogout }) {
   const [tab, setTab] = useState("leave");
   const [toast, setToast] = useState("");
   const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(""),2500); };
@@ -1832,7 +1895,7 @@ function AdminScreen({ employees, attendance, setAttendance, leaves, setLeaves, 
           </div>
         )}
         {tab==="events" && <CompanyEventManager companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} showToast={showToast} />}
-        {tab==="notice" && <AdminNoticeTab notices={notices} setNotices={setNotices} employees={employees} showToast={showToast} />}
+        {tab==="notice" && <AdminNoticeTab notices={notices} setNotices={setNotices} employees={employees} showToast={showToast} comments={comments} setComments={setComments} />}
         {tab==="supply" && <AdminSupplyTab supplies={supplies} setSupplies={setSupplies} showToast={showToast} />}
         {tab==="expense" && <AdminExpenseTab expenses={expenses} setExpenses={setExpenses} showToast={showToast} />}
         {tab==="payslip" && <AdminPayslipTab payslips={payslips} setPayslips={setPayslips} employees={employees} showToast={showToast} />}
@@ -1850,6 +1913,7 @@ function App() {
   const [companyEvents, setCompanyEvents] = useState([]);
   const [personalEvents, setPersonalEvents] = useState([]);
   const [notices, setNotices] = useState([]);
+  const [comments, setComments] = useState([]);
   const [supplies, setSupplies] = useState([]);
   const [payslips, setPayslips] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -1861,23 +1925,23 @@ function App() {
 
   useEffect(() => {
     async function fetchAll() {
-      const [att, lev, evt, pevt, ntc, sup, psl, exp] = await Promise.all([
+      const [att, lev, evt, pevt, ntc, sup, psl, exp, cmt] = await Promise.all([
         dbLoad("attendance"), dbLoad("leaves"), dbLoad("company_events"), dbLoad("personal_events"),
-        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"),
+        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"), dbLoad("notice_comments"),
       ]);
       setAttendance(att); setLeaves(lev); setCompanyEvents(evt); setPersonalEvents(pevt);
-      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp);
+      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp); setComments(cmt);
       setLoading(false);
     }
     fetchAll();
     // 10초마다 자동 새로고침 (실시간 동기화)
     const timer = setInterval(async () => {
-      const [att, lev, evt, pevt, ntc, sup, psl, exp] = await Promise.all([
+      const [att, lev, evt, pevt, ntc, sup, psl, exp, cmt] = await Promise.all([
         dbLoad("attendance"), dbLoad("leaves"), dbLoad("company_events"), dbLoad("personal_events"),
-        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"),
+        dbLoad("notices"), dbLoad("supply_requests"), dbLoad("payslips"), dbLoad("expenses"), dbLoad("notice_comments"),
       ]);
       setAttendance(att); setLeaves(lev); setCompanyEvents(evt); setPersonalEvents(pevt);
-      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp);
+      setNotices(ntc); setSupplies(sup); setPayslips(psl); setExpenses(exp); setComments(cmt);
     }, 10000);
     return () => clearInterval(timer);
   }, []);
@@ -1894,8 +1958,8 @@ function App() {
   );
 
   if (!user) return <LoginScreen employees={employees} onLogin={login} />;
-  if (user.role==="admin") return <AdminScreen employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} notices={notices} setNotices={setNotices} supplies={supplies} setSupplies={setSupplies} payslips={payslips} setPayslips={setPayslips} expenses={expenses} setExpenses={setExpenses} onLogout={logout} />;
-  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} payslips={payslips.filter(x=>x.empId===user.id)} expenses={expenses.filter(x=>x.empId===user.id)} setExpenses={setExpenses} onLogout={logout} />;
+  if (user.role==="admin") return <AdminScreen employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} notices={notices} setNotices={setNotices} comments={comments} setComments={setComments} supplies={supplies} setSupplies={setSupplies} payslips={payslips} setPayslips={setPayslips} expenses={expenses} setExpenses={setExpenses} onLogout={logout} />;
+  return <EmployeeScreen user={user} employees={employees} attendance={attendance} setAttendance={setAttendance} leaves={leaves} setLeaves={setLeaves} companyEvents={companyEvents} setCompanyEvents={setCompanyEvents} personalEvents={personalEvents} setPersonalEvents={setPersonalEvents} notices={notices} comments={comments} setComments={setComments} supplies={supplies.filter(s=>s.empId===user.id)} setSupplies={setSupplies} payslips={payslips.filter(x=>x.empId===user.id)} expenses={expenses.filter(x=>x.empId===user.id)} setExpenses={setExpenses} onLogout={logout} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
