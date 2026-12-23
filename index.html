@@ -693,7 +693,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
 
   const unreadNotices = notices.filter(n => n.target==="all" || String(n.target)===String(user.id));
   const mySupplies = supplies.filter(s => s.empId===user.id).sort((a,b)=>b.id-a.id);
-  const NAV = [{k:"notice",label:"공지",icon:"bell"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"apply",label:"휴가",icon:"apply",also:["leave"]},{k:"home",label:"홈",icon:"home"},{k:"more",label:"더보기",icon:"more",also:["supply","expense","payslip"]}];
+  const NAV = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가",icon:"apply",also:["leave"]},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"more",label:"더보기",icon:"more",also:["supply","expense","payslip"]}];
   const TABS = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가신청",icon:"apply"},{k:"leave",label:"내 휴가",icon:"list"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품",icon:"box"}];
 
   return (
