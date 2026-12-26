@@ -1684,7 +1684,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
       {notices.length === 0
         ? <div style={{textAlign:"center",color:C.sub,padding:"30px 0"}}>공지가 없어요</div>
         : <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            {notices.map(n => (
+            {[...notices].sort((a,b) => b.id - a.id).map(n => (
               <div key={n.id} style={{background:C.card,borderRadius:12,padding:"16px 18px",boxShadow:"0 0 0 1px #e8e5de"}}>
                 {editId === n.id ? (
                   <div style={{marginBottom:8}}>
