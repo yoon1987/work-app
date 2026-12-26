@@ -155,6 +155,14 @@ async function registerPush(user) {
 }
 
 // 푸시 발송 (Edge Function 호출)
+// 공지 대상: "all" 또는 "1,3,5" 형태 (쉼표로 구분된 직원 id)
+const noticeIds = (target) => String(target || "").split(",").map(x => x.trim()).filter(Boolean);
+const noticeForUser = (n, userId) => n.target === "all" || noticeIds(n.target).includes(String(userId));
+async function pushToNoticeTarget(target, title, body, tag) {
+  if (target === "all") return sendPushNotification("all", title, body, tag);
+  for (const id of noticeIds(target)) await sendPushNotification(`emp:${id}`, title, body, tag);
+}
+
 async function sendPushNotification(target, title, body, tag) {
   try {
     await fetch(PUSH_FUNCTION_URL, {
@@ -691,7 +699,7 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
     return <span style={{fontSize:12,fontWeight:700,color,background:bg,padding:"3px 10px",borderRadius:20}}>{label}</span>;
   };
 
-  const unreadNotices = notices.filter(n => n.target==="all" || String(n.target)===String(user.id));
+  const unreadNotices = notices.filter(n => noticeForUser(n, user.id));
   const mySupplies = supplies.filter(s => s.empId===user.id).sort((a,b)=>b.id-a.id);
   const NAV = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가",icon:"apply",also:["leave"]},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"more",label:"더보기",icon:"more",also:["supply","expense","payslip"]}];
   const TABS = [{k:"home",label:"홈",icon:"home"},{k:"apply",label:"휴가신청",icon:"apply"},{k:"leave",label:"내 휴가",icon:"list"},{k:"calendar",label:"캘린더",icon:"calendar"},{k:"notice",label:"공지",icon:"bell"},{k:"supply",label:"물품",icon:"box"}];
@@ -1532,8 +1540,7 @@ function NoticeComments({ notice, comments, setComments, me, showToast }) {
     setText("");
     await dbUpsert("notice_comments", rec);
     if (me.isAdmin) {
-      const target = notice.target === "all" ? "all" : `emp:${notice.target}`;
-      sendPushNotification(target, "💬 공지에 댓글이 달렸어요", `${notice.title}: ${body.slice(0,40)}`, "notice-comment");
+      pushToNoticeTarget(notice.target, "💬 공지에 댓글이 달렸어요", `${notice.title}: ${body.slice(0,40)}`, "notice-comment");
     } else {
       sendPushNotification("admin", "💬 공지에 댓글이 달렸어요", `${me.name}님: ${body.slice(0,40)}`, "notice-comment");
     }
@@ -1602,12 +1609,13 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
 
   const send = async () => {
     if (!form.title.trim()) { showToast("제목을 입력해주세요"); return; }
-    const rec = { id: Date.now(), title: form.title.trim(), body: form.body.trim(), target: form.target, createdAt: todayStr(), author: "최윤정" };
+    const picked = form.target === "all" ? "all" : form.target.join(",");
+    if (!picked) { showToast("받는 사람을 선택해주세요"); return; }
+    const rec = { id: Date.now(), title: form.title.trim(), body: form.body.trim(), target: picked, createdAt: todayStr(), author: "최윤정" };
     await dbUpsert("notices", rec);
     setNotices(prev => [rec, ...prev]);
-    const targetName = form.target === "all" ? "전체" : (employees.find(e=>String(e.id)===form.target)?.name || form.target);
-    const pushTarget = form.target === "all" ? "all" : `emp:${form.target}`;
-    await sendPushNotification(pushTarget, "📢 " + rec.title, rec.body || "새 공지가 등록됐어요. 확인해주세요!", "notice");
+    const targetName = picked === "all" ? "전체" : `${noticeIds(picked).length}명`;
+    await pushToNoticeTarget(picked, "📢 " + rec.title, rec.body || "새 공지가 등록됐어요. 확인해주세요!", "notice");
     showToast(`공지 전송 완료 (${targetName})`);
     setForm({ title:"", body:"", target:"all" }); setShowForm(false);
   };
@@ -1632,10 +1640,22 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
         <div style={{background:C.card,borderRadius:12,padding:20,boxShadow:"0 0 0 1px #e8e5de",marginBottom:16}}>
           <div style={{fontSize:15,fontWeight:700,marginBottom:14}}>공지 작성</div>
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>받는 사람</label>
-          <select value={form.target} onChange={e=>setForm(f=>({...f,target:e.target.value}))}
-            style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:12,background:C.bg}}>
-            {targetOptions.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8,marginBottom:14}}>
+            {[{value:"all",label:"전체 직원"}, ...employees.map(e => ({value:String(e.id),label:e.name}))].map(o => {
+              const on = o.value === "all" ? form.target === "all" : (form.target !== "all" && form.target.includes(o.value));
+              return (
+                <button key={o.value} type="button" onClick={() => setForm(f => {
+                  if (o.value === "all") return {...f, target: "all"};
+                  const cur = f.target === "all" ? [] : f.target;
+                  return {...f, target: cur.includes(o.value) ? cur.filter(x => x !== o.value) : [...cur, o.value]};
+                })}
+                  style={{padding:"8px 14px",borderRadius:20,fontSize:13,fontWeight:700,cursor:"pointer",
+                    border:`1px solid ${on ? C.primary : C.border}`,background:on ? C.primary : "#fff",color:on ? "#fff" : C.text}}>
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>제목</label>
           <input value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="공지 제목"
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:12}} />
@@ -1674,7 +1694,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
                     {n.body && <div style={{fontSize:13,color:C.text,marginBottom:6,lineHeight:1.5,whiteSpace:"pre-wrap"}}>{n.body}</div>}
                   </div>
                 )}
-                <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.target==="all"?"전체":(employees.find(e=>String(e.id)===n.target)?.name||n.target)}</div>
+                <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.target==="all"?"전체":noticeIds(n.target).map(id => employees.find(e=>String(e.id)===id)?.name||id).join(", ")}</div>
                 <NoticeComments notice={n} comments={comments} setComments={setComments} me={{id:0,name:"사장님",isAdmin:true}} showToast={showToast} />
               </div>
             ))}
