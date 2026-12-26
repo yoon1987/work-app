@@ -206,7 +206,7 @@ async function dbLoad(table) {
     if (table === "leaves") return { id: r.id, empId: r.emp_id, empName: r.emp_name, startDate: r.start_date, endDate: r.end_date, reason: r.reason, leaveType: r.leave_type, halfType: r.half_type, status: r.status, appliedAt: r.applied_at, startHalf: r.start_half||false, endHalf: r.end_half||false };
     if (table === "company_events") return { id: r.id, title: r.title, type: r.type, startDate: r.start_date, endDate: r.end_date, color: r.color };
     if (table === "notice_comments") return { id: r.id, noticeId: r.notice_id, empId: r.emp_id, empName: r.emp_name, body: r.body, createdAt: r.created_at };
-    if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at };
+    if (table === "notices") return { id: r.id, title: r.title, body: r.body, target: r.target, author: r.author, createdAt: r.created_at, imageUrl: r.image_url || "", imagePath: r.image_path || "" };
     if (table === "payslips") return { id: r.id, empId: r.emp_id, empName: r.emp_name, month: r.month, url: r.file_url, path: r.path, createdAt: r.created_at };
     if (table === "expenses") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, amount: r.amount, date: r.date, note: r.note, receiptUrl: r.receipt_url, receiptPath: r.receipt_path, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
     if (table === "supply_requests") return { id: r.id, empId: r.emp_id, empName: r.emp_name, item: r.item, qty: r.qty, note: r.note, status: r.status, createdAt: r.created_at, doneAt: r.done_at };
@@ -220,7 +220,7 @@ async function dbUpsert(table, item) {
   else if (table === "leaves") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, start_date: item.startDate, end_date: item.endDate, reason: item.reason, leave_type: item.leaveType, half_type: item.halfType, status: item.status, applied_at: item.appliedAt, start_half: item.startHalf||false, end_half: item.endHalf||false };
   else if (table === "company_events") row = { id: item.id, title: item.title, type: item.type, start_date: item.startDate, end_date: item.endDate, color: item.color };
   else if (table === "notice_comments") row = { id: item.id, notice_id: item.noticeId, emp_id: item.empId, emp_name: item.empName, body: item.body, created_at: item.createdAt };
-  else if (table === "notices") row = { id: item.id, title: item.title, body: item.body, target: item.target, author: item.author, created_at: item.createdAt };
+  else if (table === "notices") { row = { id: item.id, title: item.title, body: item.body, target: item.target, author: item.author, created_at: item.createdAt }; if (item.imageUrl) { row.image_url = item.imageUrl; row.image_path = item.imagePath; } }
   else if (table === "payslips") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, month: item.month, file_url: item.url, path: item.path, created_at: item.createdAt };
   else if (table === "expenses") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, amount: item.amount, date: item.date, note: item.note, receipt_url: item.receiptUrl, receipt_path: item.receiptPath, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
   else if (table === "supply_requests") row = { id: item.id, emp_id: item.empId, emp_name: item.empName, item: item.item, qty: item.qty, note: item.note, status: item.status, created_at: item.createdAt, done_at: item.doneAt || null };
@@ -910,7 +910,8 @@ function EmployeeScreen({ user, employees, attendance, setAttendance, leaves, se
                   {[...unreadNotices].sort((a,b)=>b.id-a.id).map(n=>(
                     <div key={n.id} style={{background:C.card,borderRadius:12,padding:"18px 20px",boxShadow:"0 0 0 1px #e8e5de",borderLeft:`4px solid ${C.primary}`}}>
                       <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>{n.title}</div>
-                      {n.body && <div style={{fontSize:14,color:C.text,lineHeight:1.6,marginBottom:8}}>{n.body}</div>}
+                      {n.body && <div style={{fontSize:14,color:C.text,lineHeight:1.6,marginBottom:8,whiteSpace:"pre-wrap"}}>{n.body}</div>}
+                      {n.imageUrl && <a href={n.imageUrl} target="_blank" rel="noopener noreferrer"><img src={n.imageUrl} alt="" style={{width:"100%",borderRadius:10,margin:"2px 0 10px",display:"block"}} /></a>}
                       <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.author}</div>
                       <NoticeComments notice={n} comments={comments} setComments={setComments} me={{id:user.id,name:user.name,isAdmin:false}} showToast={showToast} />
                     </div>
@@ -1595,6 +1596,8 @@ function NoticeComments({ notice, comments, setComments, me, showToast }) {
 function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, setComments }) {
   const [form, setForm] = useState({ title:"", body:"", target:"all" });
   const [showForm, setShowForm] = useState(false);
+  const [img, setImg] = useState(null);
+  const [sending, setSending] = useState(false);
   const [editId, setEditId] = useState(null);
   const [edit, setEdit] = useState({ title:"", body:"" });
   const startEdit = (n) => { setEditId(n.id); setEdit({ title:n.title, body:n.body||"" }); };
@@ -1611,16 +1614,26 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
     if (!form.title.trim()) { showToast("제목을 입력해주세요"); return; }
     const picked = form.target === "all" ? "all" : form.target.join(",");
     if (!picked) { showToast("받는 사람을 선택해주세요"); return; }
+    if (sending) return;
+    setSending(true);
     const rec = { id: Date.now(), title: form.title.trim(), body: form.body.trim(), target: picked, createdAt: todayStr(), author: "최윤정" };
-    await dbUpsert("notices", rec);
+    try {
+      if (img) {
+        const up = await uploadFile("notices", await compressImage(img), "jpg", "image/jpeg");
+        rec.imageUrl = up.url; rec.imagePath = up.path;
+      }
+      await dbUpsert("notices", rec);
+    } catch (e) { console.error(e); showToast("이미지 업로드 실패 — 저장소 설정을 확인해주세요"); setSending(false); return; }
     setNotices(prev => [rec, ...prev]);
     const targetName = picked === "all" ? "전체" : `${noticeIds(picked).length}명`;
     await pushToNoticeTarget(picked, "📢 " + rec.title, rec.body || "새 공지가 등록됐어요. 확인해주세요!", "notice");
     showToast(`공지 전송 완료 (${targetName})`);
-    setForm({ title:"", body:"", target:"all" }); setShowForm(false);
+    setForm({ title:"", body:"", target:"all" }); setImg(null); setSending(false); setShowForm(false);
   };
 
   const del = async (id) => {
+    const target = notices.find(n => n.id === id);
+    if (target && target.imagePath) await removeFile("notices", target.imagePath);
     await dbDelete("notices", id);
     setNotices(prev => prev.filter(n => n.id !== id));
     showToast("삭제됐어요.");
@@ -1662,7 +1675,9 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
           <label style={{fontSize:13,color:C.sub,fontWeight:700}}>내용 (선택)</label>
           <textarea value={form.body} onChange={e=>setForm(f=>({...f,body:e.target.value}))} placeholder="공지 내용을 입력하세요" rows={4}
             style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${C.border}`,fontSize:14,marginTop:6,marginBottom:14,resize:"vertical"}} />
-          <button onClick={send} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15}}>발송하기</button>
+          <label style={{fontSize:13,color:C.sub,fontWeight:700}}>이미지 (선택)</label>
+          <div style={{marginTop:6,marginBottom:16}}><FilePicker accept="image/*" file={img} setFile={setImg} placeholder="이미지 선택" /></div>
+          <button onClick={send} disabled={sending} style={{...btn(C.primary),width:"100%",padding:"13px",fontSize:15,opacity:sending?0.5:1}}>{sending ? "보내는 중..." : "발송하기"}</button>
         </div>
       )}
       <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>공지 내역</div>
@@ -1692,6 +1707,7 @@ function AdminNoticeTab({ notices, setNotices, employees, showToast, comments, s
                       </div>
                     </div>
                     {n.body && <div style={{fontSize:13,color:C.text,marginBottom:6,lineHeight:1.5,whiteSpace:"pre-wrap"}}>{n.body}</div>}
+                    {n.imageUrl && <a href={n.imageUrl} target="_blank" rel="noopener noreferrer"><img src={n.imageUrl} alt="" style={{width:"100%",borderRadius:10,margin:"4px 0 8px",display:"block"}} /></a>}
                   </div>
                 )}
                 <div style={{fontSize:11,color:C.sub}}>{n.createdAt} · {n.target==="all"?"전체":noticeIds(n.target).map(id => employees.find(e=>String(e.id)===id)?.name||id).join(", ")}</div>
