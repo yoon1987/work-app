@@ -273,12 +273,17 @@ async function dbDelete(table, id) {
 const LEAVE_2027 = 42;
 const ON_LEAVE_NAMES = ["남윤이"];
 // 2027-01-01 11:14(KST)까지 신청된 휴가는 전부 2026년분(이월)이라 2027년 사용일수에서 제외
-// 6월 말까지 근무: 42일 × 6/12 = 21일 (비례 계산)
-const LEAVE_2027_OVERRIDE = { "허승희": 21 };
+// 2027 월별 휴가일수 (합계 42일). 중도 퇴사/입사는 근무한 달의 일수만 합산
+const LEAVE_MONTHLY = [4,3,4,4,3,4,3,4,3,2,5,3];
+// 마지막 근무 월 (예: 허승희 6월 말 퇴사 → 1~6월 합계 22일)
+const LEAVE_2027_LAST_MONTH = { "허승희": 6 };
 const CARRYOVER_UNTIL_ID = 1798769700000;
 const leaveTotal = (emp) => {
   if (emp.unlimited) return emp.totalLeave;
-  if (new Date().getFullYear() >= 2027 && !ON_LEAVE_NAMES.includes(emp.name)) return LEAVE_2027_OVERRIDE[emp.name] || LEAVE_2027;
+  if (new Date().getFullYear() >= 2027 && !ON_LEAVE_NAMES.includes(emp.name)) {
+    const last = LEAVE_2027_LAST_MONTH[emp.name];
+    return last ? LEAVE_MONTHLY.slice(0, last).reduce((a, b) => a + b, 0) : LEAVE_2027;
+  }
   return emp.totalLeave;
 };
 function calcUsedLeave(leaves, empId) {
