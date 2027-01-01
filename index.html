@@ -39,8 +39,8 @@ const INITIAL_EMPLOYEES = [
   { id: 5, name: "오은지", joinDate: "2024-01-01", totalLeave: 29, role: "직원", password: "920901", team: "everi", birthday: "920901" },
   { id: 10, name: "최윤정", joinDate: "2024-01-01", totalLeave: 9999, unlimited: true, role: "직원", password: "871031", team: "all", birthday: "871031" },
   { id: 11, name: "김보배", joinDate: "2024-01-01", totalLeave: 40, role: "직원", password: "901124", team: "everi", birthday: "901124" },
-  { id: 12, name: "김나현", joinDate: "2026-10-14", totalLeave: 40, role: "직원", password: "951212", team: "urvs", birthday: "951212" },
-  { id: 13, name: "이진희", joinDate: "2026-10-19", totalLeave: 40, role: "직원", password: "930816", team: "everi", birthday: "930816" },
+  { id: 12, name: "김나현", joinDate: "2026-10-14", totalLeave: 9999, unlimited: true, role: "직원", password: "951212", team: "urvs", birthday: "951212" },
+  { id: 13, name: "이진희", joinDate: "2026-10-19", totalLeave: 9999, unlimited: true, role: "직원", password: "930816", team: "everi", birthday: "930816" },
 ];
 
 const ADMIN = { id: 77, name: "최윤정", role: "admin", password: "871031" };
@@ -273,16 +273,20 @@ async function dbDelete(table, id) {
 // 2027년부터: 연차 42일(대표님 무제한, 휴직자는 기존 일수 유지), 사용일수는 해당 연도 기준
 const LEAVE_2027 = 42;
 const ON_LEAVE_NAMES = ["남윤이"];
+// 2027-01-01 11:14(KST)까지 신청된 휴가는 전부 2026년분(이월)이라 2027년 사용일수에서 제외
+// 6월 말까지 근무: 42일 × 6/12 = 21일 (비례 계산)
+const LEAVE_2027_OVERRIDE = { "허승희": 21 };
+const CARRYOVER_UNTIL_ID = 1798769700000;
 const leaveTotal = (emp) => {
   if (emp.unlimited) return emp.totalLeave;
-  if (new Date().getFullYear() >= 2027 && !ON_LEAVE_NAMES.includes(emp.name)) return LEAVE_2027;
+  if (new Date().getFullYear() >= 2027 && !ON_LEAVE_NAMES.includes(emp.name)) return LEAVE_2027_OVERRIDE[emp.name] || LEAVE_2027;
   return emp.totalLeave;
 };
 function calcUsedLeave(leaves, empId) {
   const year = new Date().getFullYear();
   if (year >= 2027) {
     const y0 = `${year}-01-01`, y1 = `${year}-12-31`;
-    return leaves.filter(l => l.empId === empId && l.status === "approved")
+    return leaves.filter(l => l.empId === empId && l.status === "approved" && Number(l.id) > CARRYOVER_UNTIL_ID)
       .reduce((sum, l) => {
         if (l.leaveType === "반차") return sum + (String(l.startDate).startsWith(String(year)) ? 0.5 : 0);
         const st = l.startDate < y0 ? y0 : l.startDate, en = l.endDate > y1 ? y1 : l.endDate;
